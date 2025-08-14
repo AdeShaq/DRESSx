@@ -1,17 +1,66 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SuccessModal } from "@/components/ui/success-modal";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-/**
- * This page has been removed and now redirects to the homepage.
- */
 export default function SignUpPage() {
   const router = useRouter();
+  const [isModalOpen, setIsModalOpen] = React.useState(false);
 
-  React.useEffect(() => {
-    router.replace('/');
-  }, [router]);
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsModalOpen(true);
+  };
 
-  return null; // Render nothing while redirecting
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    router.push("/signin");
+  };
+
+  return (
+    <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle className="text-2xl font-bold text-center">
+            Register
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="username">Username</Label>
+              <Input id="username" placeholder="Your username" required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="m@example.com"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input id="password" type="password" required />
+            </div>
+            <Button type="submit" className="w-full">
+              Register
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+      <SuccessModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title="Registration Successful!"
+        description="You have successfully created an account. Please proceed to login."
+      />
+    </div>
+  );
 }

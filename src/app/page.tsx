@@ -111,6 +111,15 @@ export default function DressXPage() {
   const { toast } = useToast();
   const router = useRouter();
 
+  React.useEffect(() => {
+    if (typeof window !== "undefined") {
+      const isAuthenticated = localStorage.getItem("authenticated");
+      if (isAuthenticated !== "true") {
+        router.replace("/signin");
+      }
+    }
+  }, [router]);
+
   const { generationsLeft, resetsAt, error: generationCountError } = useGenerationCount();
   
   const [generationMode, setGenerationMode] = React.useState<GenerationMode>('stock');

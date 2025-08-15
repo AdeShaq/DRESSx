@@ -1,63 +1,47 @@
-
 'use server';
 
-import { db } from './firebase-server';
-import { doc, runTransaction, Timestamp } from 'firebase/firestore';
+import { createServerSupabaseClient } from './supabase/client';
 
-const COUNTER_COLLECTION = 'global_state';
-const COUNTER_DOCUMENT = 'generation_counter';
-const DAILY_GENERATION_LIMIT = 100;
+/**
+ * Decrements the generation credits for a given user.
+ * This function should be called from a secure, server-side environment.
+ * @param userId The ID of the user whose credits are to be decremented.
+ * @returns An object indicating success or failure, with an optional error message.
+ */
+export async function decrementGenerationCredits(userId: string): Promise<{ success: boolean; error?: string }> {
+  if (!userId) {
+    return { success: false, error: 'User is not authenticated.' };
+  }
 
-export async function decrementGenerationsLeft(): Promise<{ success: boolean; error?: string }> {
+  const supabase = createServerSupabaseClient();
+
   try {
-    const counterRef = doc(db, COUNTER_COLLECTION, COUNTER_DOCUMENT);
+    // We can use an RPC function in Supabase to handle this atomically
+    // but for simplicity, we'll use a transaction-like approach here.
+    const { data: profile, error: fetchError } = await supabase
+      .from('profiles')
+      .select('current_generation_credits')
+      .eq('id', userId)
+      .single();
 
-    await runTransaction(db, async (transaction) => {
-      const counterDoc = await transaction.get(counterRef);
-      const now = Timestamp.now();
-      const data = counterDoc.data();
-      const resetsAt = data?.resetsAt as Timestamp | undefined;
+    if (fetchError || !profile) {
+      console.error('Failed to fetch user credits:', fetchError);
+      return { success: false, error: 'Could not retrieve user profile.' };
+    }
 
-      // Check if we need to reset the counter
-      if (!counterDoc.exists() || (resetsAt && resetsAt.toMillis() < now.toMillis())) {
-        const now_dt = now.toDate();
-        const nextReset = new Date(now_dt);
-        nextReset.setHours(1, 0, 0, 0); // Set to 1:00:00 AM today
+    if (profile.current_generation_credits <= 0) {
+      return { success: false, error: 'No generations left.' };
+    }
 
-        // If 1 AM today has already passed, set for 1 AM tomorrow
-        if (nextReset < now_dt) {
-            nextReset.setDate(nextReset.getDate() + 1);
-        }
-        
-        // Resetting the counter
-        transaction.set(counterRef, { 
-            count: DAILY_GENERATION_LIMIT - 1,
-            resetsAt: Timestamp.fromDate(nextReset)
-        });
-        return;
-      }
-      
-      if (!data) {
-        throw new Error("Could not retrieve generation data.");
-      }
-      const currentCount = data.count;
-      if (currentCount <= 0) {
-        // Find time remaining until reset
-        const resetDate = resetsAt!.toDate();
-        const remainingMillis = resetDate.getTime() - now.toDate().getTime();
-        const hours = Math.floor(remainingMillis / 3600000);
-        const minutes = Math.floor((remainingMillis % 3600000) / 60000);
-        const hoursText = hours > 0 ? `${hours}h` : '';
-        const minutesText = minutes > 0 ? `${minutes}m` : '';
+    const { error: updateError } = await supabase
+      .from('profiles')
+      .update({ current_generation_credits: profile.current_generation_credits - 1 })
+      .eq('id', userId);
 
-        if (hours > 0 || minutes > 0) {
-          throw new Error(`No generations left. Please check back in about ${hoursText} ${minutesText}.`);
-        } else {
-          throw new Error("No generations left. Please check back in a moment.");
-        }
-      }
-      transaction.update(counterRef, { count: currentCount - 1 });
-    });
+    if (updateError) {
+      console.error('Failed to decrement credits:', updateError);
+      return { success: false, error: 'Failed to update generation credits.' };
+    }
 
     return { success: true };
   } catch (error) {
@@ -67,4 +51,33 @@ export async function decrementGenerationsLeft(): Promise<{ success: boolean; er
     }
     return { success: false, error: "An unknown error occurred while updating generation count." };
   }
+}
+
+/**
+ * Retrieves the remaining generation credits and reset date for a given user.
+ * @param userId The ID of the user.
+ * @returns An object with the user's credits and reset date, or an error.
+ */
+export async function getRemainingGenerations(userId: string): Promise<{ credits: number | null; resetsAt: Date | null; error?: string }> {
+    if (!userId) {
+        return { credits: null, resetsAt: null, error: 'User is not authenticated.' };
+    }
+
+    const supabase = createServerSupabaseClient();
+
+    const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('current_generation_credits, credits_reset_at')
+        .eq('id', userId)
+        .single();
+
+    if (error || !profile) {
+        console.error('Failed to fetch remaining generations:', error);
+        return { credits: null, resetsAt: null, error: 'Could not retrieve generation data.' };
+    }
+
+    return {
+        credits: profile.current_generation_credits,
+        resetsAt: profile.credits_reset_at ? new Date(profile.credits_reset_at) : null
+    };
 }

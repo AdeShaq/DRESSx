@@ -32,12 +32,6 @@ import { generateOutfitAction } from '@/app/actions';
 
 const GENERATION_INPUT_KEY = 'dressx_generation_input_v2';
 
-interface HistoryItem {
-  id: string;
-  dataUri: string;
-  timestamp: number;
-}
-
 type PageStatus = 'initializing' | 'loading' | 'success' | 'error' | 'idle';
 
 export default function ResultPage() {
@@ -61,41 +55,6 @@ export default function ResultPage() {
   const resetTransform = React.useCallback(() => {
     setTransform({ scale: 1, x: 0, y: 0 });
   }, []);
-
-  const saveToHistory = React.useCallback(async (outfitDataUri: string) => {
-    try {
-      // Save the original, full-quality data URI with a timestamp
-      const newHistoryItem: HistoryItem = { 
-        id: uuidv4(), 
-        dataUri: outfitDataUri,
-        timestamp: new Date().getTime()
-      };
-      
-      const storedHistory = localStorage.getItem('dressx_history');
-      const history = storedHistory ? JSON.parse(storedHistory) : [];
-      
-      const updatedHistory = [newHistoryItem, ...history];
-
-      localStorage.setItem('dressx_history', JSON.stringify(updatedHistory));
-    } catch (historyError) {
-      console.error("Failed to save to history:", historyError);
-      toast({
-        variant: "destructive",
-        title: "Could not save to history",
-        description: "Your browser storage might be full."
-      })
-    }
-  }, [toast]);
-
-  React.useEffect(() => {
-    if (status === 'success' && generatedOutfit) {
-        if ('requestIdleCallback' in window) {
-            window.requestIdleCallback(() => saveToHistory(generatedOutfit));
-        } else {
-            setTimeout(() => saveToHistory(generatedOutfit), 0);
-        }
-    }
-  }, [status, generatedOutfit, saveToHistory]);
 
     React.useEffect(() => {
     if (typeof window !== 'undefined') {

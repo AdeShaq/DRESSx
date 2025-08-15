@@ -1,66 +1,103 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
-import { doc, onSnapshot, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { supabase } from '@/lib/supabase/client';
+import { RealtimeChannel } from '@supabase/supabase-js';
 
-const COUNTER_COLLECTION = 'global_state';
-const COUNTER_DOCUMENT = 'generation_counter';
-const DAILY_GENERATION_LIMIT = 100;
+export type SubscriptionTier = 'free' | 'tier1' | 'tier2' | 'tier3';
 
 export const useGenerationCount = () => {
     const [generationsLeft, setGenerationsLeft] = useState<number | null>(null);
     const [resetsAt, setResetsAt] = useState<Date | null>(null);
+    const [subscriptionTier, setSubscriptionTier] = useState<SubscriptionTier | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [userId, setUserId] = useState<string | null>(null);
 
     useEffect(() => {
-        const docRef = doc(db, COUNTER_COLLECTION, COUNTER_DOCUMENT);
-
-        const unsubscribe = onSnapshot(docRef, (docSnapshot) => {
-            const now = new Date();
-            if (docSnapshot.exists()) {
-                const data = docSnapshot.data();
-                const resetTimestamp = data.resetsAt as Timestamp;
-
-                if (resetTimestamp && resetTimestamp.toDate() > now) {
-                    setGenerationsLeft(data.count);
-                    setResetsAt(resetTimestamp.toDate());
-                } else {
-                    // Counter is stale and will be reset on the next generation attempt by the server function.
-                    // For the UI, we'll show the full limit and an estimated reset time.
-                    setGenerationsLeft(DAILY_GENERATION_LIMIT);
-                    const estimatedNextReset = new Date();
-                    estimatedNextReset.setHours(1, 0, 0, 0); // Set to 1:00:00 AM today
-
-                    // If 1 AM today has already passed, the next reset is 1 AM tomorrow.
-                    if (estimatedNextReset < now) {
-                        estimatedNextReset.setDate(estimatedNextReset.getDate() + 1);
-                    }
-                    setResetsAt(estimatedNextReset);
-                }
-            } else {
-                // Document doesn't exist, it will be created on first generation.
-                // Assume full limit for the UI.
-                setGenerationsLeft(DAILY_GENERATION_LIMIT);
-                const estimatedNextReset = new Date();
-                estimatedNextReset.setHours(1, 0, 0, 0); // Set to 1:00:00 AM today
-                // If 1 AM today has already passed, set for 1 AM tomorrow.
-                if (estimatedNextReset < now) {
-                    estimatedNextReset.setDate(estimatedNextReset.getDate() + 1);
-                }
-                setResetsAt(estimatedNextReset);
+        // 1. Get the initial user session
+        const getSession = async () => {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+                setUserId(session.user.id);
             }
-            setError(null);
-        }, (err) => {
-            console.error("Error fetching real-time generation count:", err);
-            setError("Could not connect to the generation service. Please check your network connection and firewall settings.");
-            setGenerationsLeft(null);
-            setResetsAt(null);
+        };
+        getSession();
+
+        // 2. Listen for auth changes
+        const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+            setUserId(session?.user?.id ?? null);
         });
 
-        return () => unsubscribe();
+        return () => {
+            authListener.subscription.unsubscribe();
+        };
     }, []);
 
-    return { generationsLeft, resetsAt, error };
+    useEffect(() => {
+        let channel: RealtimeChannel | null = null;
+
+        if (userId) {
+            // 3. Fetch initial data
+            const fetchInitialData = async () => {
+                const { data, error: fetchError } = await supabase
+                    .from('profiles')
+                    .select('current_generation_credits, credits_reset_at, subscription_tier')
+                    .eq('id', userId)
+                    .single();
+
+                if (fetchError) {
+                    console.error("Error fetching initial generation count:", fetchError);
+                    setError("Could not load your generation credits.");
+                    setGenerationsLeft(null);
+                    setResetsAt(null);
+                    setSubscriptionTier(null);
+                } else if (data) {
+                    setGenerationsLeft(data.current_generation_credits);
+                    setResetsAt(data.credits_reset_at ? new Date(data.credits_reset_at) : null);
+                    setSubscriptionTier(data.subscription_tier as SubscriptionTier);
+                    setError(null);
+                }
+            };
+            fetchInitialData();
+
+            // 4. Set up real-time subscription
+            channel = supabase
+                .channel(`profiles:id=eq.${userId}`)
+                .on(
+                    'postgres_changes',
+                    { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` },
+                    (payload) => {
+                        const updatedProfile = payload.new as { current_generation_credits: number; credits_reset_at: string; subscription_tier: SubscriptionTier };
+                        setGenerationsLeft(updatedProfile.current_generation_credits);
+                        setResetsAt(updatedProfile.credits_reset_at ? new Date(updatedProfile.credits_reset_at) : null);
+                        setSubscriptionTier(updatedProfile.subscription_tier);
+                    }
+                )
+                .subscribe((status, err) => {
+                    if (status === 'SUBSCRIBED') {
+                        // console.log('Subscribed to generation count updates!');
+                    }
+                    if (status === 'CHANNEL_ERROR' && err) {
+                        console.error('Real-time subscription error:', err);
+                        setError('Connection to live updates failed. Please refresh.');
+                    }
+                });
+
+        } else {
+            // No user, reset state
+            setGenerationsLeft(null);
+            setResetsAt(null);
+            setSubscriptionTier(null);
+            setError(null);
+        }
+
+        // 5. Cleanup subscription
+        return () => {
+            if (channel) {
+                supabase.removeChannel(channel);
+            }
+        };
+    }, [userId]);
+
+    return { generationsLeft, resetsAt, subscriptionTier, error };
 };

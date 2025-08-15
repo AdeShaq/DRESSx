@@ -31,7 +31,7 @@ import { cn, resizeImage } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label";
-import { useGenerationCount } from '@/hooks/use-generation-count';
+import { useGenerationCount, type SubscriptionTier } from '@/hooks/use-generation-count';
 import { Badge } from '@/components/ui/badge';
 import CountdownTimer from '@/components/CountdownTimer';
 import { Onboarding } from '@/components/Onboarding';
@@ -43,7 +43,14 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Switch } from '@/components/ui/switch';
 
 
 interface ClothingItem {
@@ -111,7 +118,7 @@ export default function DressXPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  const { generationsLeft, resetsAt, error: generationCountError } = useGenerationCount();
+  const { generationsLeft, resetsAt, subscriptionTier, error: generationCountError } = useGenerationCount();
   
   const [generationMode, setGenerationMode] = React.useState<GenerationMode>('stock');
   const [userPhoto, setUserPhoto] = React.useState<ClothingItem | null>(null);
@@ -124,6 +131,7 @@ export default function DressXPage() {
   const [framing, setFraming] = React.useState<Framing>('full-body');
   const [background, setBackground] = React.useState<Background>('Neutral Gray Studio');
   const [effect, setEffect] = React.useState<Effect>('None');
+  const [useBackgroundRemoval, setUseBackgroundRemoval] = React.useState<boolean>(false);
 
   const [tops, setTops] = React.useState<ClothingItem[]>([]);
   const [bottoms, setBottoms] = React.useState<ClothingItem[]>([]);
@@ -281,6 +289,54 @@ export default function DressXPage() {
     tops, bottoms, dresses, shoes, pageStatus, toast
   ]);
   
+  // --- Tier-based Feature Flags ---
+  const featureFlags = React.useMemo(() => {
+    const tier = subscriptionTier;
+    if (!tier) { // Default to most restrictive if tier is loading
+        return {
+            canUseCustomMode: false,
+            canSelectMultipleModels: false,
+            canSelectHalfBody: false,
+            canSelectPortrait: false,
+            canUseBackgroundRemoval: false,
+            canUseAdvancedBodyParts: false, // Placeholder
+            canUse3DModels: false, // Placeholder
+            canUseVideoOutput: false, // Placeholder
+            maxClothingUploads: 1,
+        };
+    }
+    return {
+        canUseCustomMode: tier === 'tier2' || tier === 'tier3',
+        canSelectMultipleModels: tier === 'tier1' || tier === 'tier2' || tier === 'tier3',
+        canSelectHalfBody: tier === 'tier1' || tier === 'tier2' || tier === 'tier3',
+        canSelectPortrait: tier === 'tier1' || tier === 'tier2' || tier === 'tier3',
+        canUseBackgroundRemoval: tier === 'tier1' || tier === 'tier2' || tier === 'tier3',
+        canUseAdvancedBodyParts: tier === 'tier2' || tier === 'tier3',
+        canUse3DModels: tier === 'tier3',
+        canUseVideoOutput: tier === 'tier3',
+        maxClothingUploads: tier === 'free' ? 1 : (tier === 'tier1' ? 3 : Infinity),
+    };
+  }, [subscriptionTier]);
+
+  // Effect to enforce tier limitations when tier changes
+  React.useEffect(() => {
+    if (subscriptionTier) { // Only apply once tier is loaded
+        if (!featureFlags.canUseCustomMode && generationMode === 'custom') {
+            setGenerationMode('stock');
+        }
+        if (!featureFlags.canSelectMultipleModels && models.length > 1) {
+            updateModelCount(1);
+        }
+        if (!featureFlags.canSelectHalfBody && framing === 'half-body') {
+            setFraming('full-body');
+        }
+        if (!featureFlags.canSelectPortrait && framing === 'portrait') {
+            setFraming('full-body');
+        }
+    }
+  }, [subscriptionTier, featureFlags, generationMode, models.length, framing]);
+
+
   // Effect to clear user photo if custom photo is toggled off
   React.useEffect(() => {
     if (generationMode !== 'custom') {
@@ -327,11 +383,21 @@ export default function DressXPage() {
     (
       setter: React.Dispatch<React.SetStateAction<any>>,
       isMultiple: boolean = false,
-      modelId?: string
+      modelId?: string,
+      currentItems: number = 0
     ) =>
       async (event: React.ChangeEvent<HTMLInputElement>) => {
         const files = event.target.files;
         if (!files) return;
+
+        if (isMultiple && (currentItems + files.length > featureFlags.maxClothingUploads)) {
+            toast({
+                variant: 'destructive',
+                title: 'Upload Limit Reached',
+                description: `Your plan allows up to ${featureFlags.maxClothingUploads} item(s) in this category.`,
+            });
+            return;
+        }
 
         try {
           const newItems = await Promise.all(
@@ -377,6 +443,33 @@ export default function DressXPage() {
   };
   
   const handleGenerateOutfit = () => {
+    if (subscriptionTier === null) {
+        toast({ variant: 'destructive', title: 'Loading Plan...', description: 'Please wait a moment for your subscription details to load.'});
+        return;
+    }
+
+    // --- Tier-based Validation ---
+    if (generationMode === 'custom' && !featureFlags.canUseCustomMode) {
+        toast({ variant: 'destructive', title: 'Upgrade Required', description: 'Custom mode is available on Tier 2 and above.' });
+        return;
+    }
+    if (models.length > 1 && !featureFlags.canSelectMultipleModels) {
+        toast({ variant: 'destructive', title: 'Upgrade Required', description: 'Generating multiple models is available on Tier 1 and above.' });
+        return;
+    }
+    if (framing === 'half-body' && !featureFlags.canSelectHalfBody) {
+        toast({ variant: 'destructive', title: 'Upgrade Required', description: 'Half-body framing is available on Tier 1 and above.' });
+        return;
+    }
+    if (framing === 'portrait' && !featureFlags.canSelectPortrait) {
+        toast({ variant: 'destructive', title: 'Upgrade Required', description: 'Portrait framing is available on Tier 1 and above.' });
+        return;
+    }
+    if (useBackgroundRemoval && !featureFlags.canUseBackgroundRemoval) {
+        toast({ variant: 'destructive', title: 'Upgrade Required', description: 'Background removal is available on Tier 1 and above.' });
+        return;
+    }
+
     // Critical check: ensure generation service is connected and has credits.
     if (generationsLeft === null) {
       toast({
@@ -391,7 +484,8 @@ export default function DressXPage() {
       toast({
           variant: 'destructive',
           title: 'No Generations Left',
-          description: 'Sorry, no generations left for today! Please check back tomorrow.',
+          description: 'Please upgrade your plan or wait for your credits to reset.',
+          action: <Button onClick={() => router.push('/subscribe')}>Upgrade</Button>
       });
       return;
     }
@@ -416,6 +510,14 @@ export default function DressXPage() {
     const generationInput = {
       generationMode,
       userPhotoDataUri: generationMode === 'custom' ? userPhoto?.dataUri : undefined,
+      scene: {
+          view,
+          viewAngle,
+          framing,
+          background,
+          effect,
+          useBackgroundRemoval,
+      },
       models: models.map(model => {
         const topItem = tops.find(t => t.id === model.selectedTop);
         const bottomItem = bottoms.find(b => b.id === model.selectedBottom);
@@ -432,11 +534,6 @@ export default function DressXPage() {
           poseReferenceDataUri: model.posePhoto?.dataUri,
         }
       }),
-      view,
-      viewAngle,
-      framing,
-      background,
-      effect,
     };
 
     try {
@@ -577,10 +674,10 @@ export default function DressXPage() {
               className="hidden" 
           />
       ))}
-      <input type="file" ref={topInputRef} onChange={handleFileUpload(setTops, true)} accept="image/*" className="hidden" multiple />
-      <input type="file" ref={bottomInputRef} onChange={handleFileUpload(setBottoms, true)} accept="image/*" className="hidden" multiple />
-      <input type="file" ref={dressInputRef} onChange={handleFileUpload(setDresses, true)} accept="image/*" className="hidden" multiple />
-      <input type="file" ref={shoeInputRef} onChange={handleFileUpload(setShoes, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={topInputRef} onChange={handleFileUpload(setTops, true, undefined, tops.length)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={bottomInputRef} onChange={handleFileUpload(setBottoms, true, undefined, bottoms.length)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={dressInputRef} onChange={handleFileUpload(setDresses, true, undefined, dresses.length)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={shoeInputRef} onChange={handleFileUpload(setShoes, true, undefined, shoes.length)} accept="image/*" className="hidden" multiple />
 
       <aside className="w-full md:w-96 bg-card/60 border-r flex flex-col">
         <div className="sticky top-0 z-10 p-4 border-b bg-card/80 backdrop-blur-sm">
@@ -597,14 +694,16 @@ export default function DressXPage() {
                   <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
                   <span className="sr-only">Toggle theme</span>
                 </Button>
-                {generationsLeft !== null && resetsAt ? (
+                {subscriptionTier ? (
                   <>
                     <Badge variant="outline" className="text-sm py-1 px-3 border-accent/50">
                       <Zap className="h-4 w-4 mr-2 fill-yellow-400 text-yellow-400" />
-                      <span className="font-semibold text-foreground">{generationsLeft}</span>
+                      <span className="font-semibold text-foreground">{generationsLeft ?? '-'}</span>
                       <span className="text-muted-foreground ml-1.5">left</span>
                     </Badge>
-                    <CountdownTimer resetsAt={resetsAt} />
+                    <Badge variant="secondary" className="capitalize">{subscriptionTier} Plan</Badge>
+                    {resetsAt && <CountdownTimer resetsAt={resetsAt} />}
+                     <Button variant="premium" size="sm" onClick={() => router.push('/subscribe')}>Upgrade</Button>
                   </>
                 ) : (
                   <>
@@ -634,15 +733,16 @@ export default function DressXPage() {
                         <Users className="mb-2 h-5 w-5" />
                         Stock
                     </Label>
-                    <Label htmlFor="mode-custom" className={cn("flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground cursor-pointer", generationMode === 'custom' && "border-primary")}>
-                        <RadioGroupItem value="custom" id="mode-custom" className="sr-only" />
+                    <Label htmlFor="mode-custom" className={cn("flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground cursor-pointer", generationMode === 'custom' && "border-primary", !featureFlags.canUseCustomMode && "cursor-not-allowed opacity-50")}>
+                        <RadioGroupItem value="custom" id="mode-custom" className="sr-only" disabled={!featureFlags.canUseCustomMode} />
                         <Camera className="mb-2 h-5 w-5" />
                         Custom
+                        {!featureFlags.canUseCustomMode && <Badge variant="premium" className="absolute -top-2 -right-2">Tier 2+</Badge>}
                     </Label>
                 </RadioGroup>
             </div>
 
-            {generationMode === 'custom' && (
+            {generationMode === 'custom' && featureFlags.canUseCustomMode && (
                 userPhoto ? (
                 <div className="relative group w-full aspect-[4/5] rounded-lg overflow-hidden">
                     <Image src={userPhoto.dataUri} alt="User" fill className="object-cover" />
@@ -663,11 +763,13 @@ export default function DressXPage() {
             {generationMode === 'stock' && (
                 <div className="space-y-2">
                     <Label>Number of Models</Label>
-                    <Select value={String(models.length)} onValueChange={(value) => updateModelCount(Number(value))}>
+                    <Select value={String(models.length)} onValueChange={(value) => updateModelCount(Number(value))} disabled={!featureFlags.canSelectMultipleModels}>
                         <SelectTrigger><SelectValue/></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="1">1 Model</SelectItem>
-                            <SelectItem value="2">2 Models</SelectItem>
+                            <SelectItem value="2" disabled={!featureFlags.canSelectMultipleModels}>
+                                2 Models {!featureFlags.canSelectMultipleModels && '(Tier 1+)'}
+                            </SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -768,19 +870,44 @@ export default function DressXPage() {
                         <RadioGroupItem value="full-body" id="f1" disabled={isFramingDisabled} />
                         <Label htmlFor="f1" className={cn(isFramingDisabled && "text-muted-foreground/50")}>Full Body</Label>
                     </div>
-                    <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="half-body" id="f2" disabled={isFramingDisabled} />
-                        <Label htmlFor="f2" className={cn(isFramingDisabled && "text-muted-foreground/50")}>Half Body</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="portrait" id="f3" disabled={isFramingDisabled} />
-                        <Label htmlFor="f3" className={cn(isFramingDisabled && "text-muted-foreground/50")}>Portrait</Label>
-                    </div>
+                    <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="half-body" id="f2" disabled={isFramingDisabled || !featureFlags.canSelectHalfBody} />
+                            <Label htmlFor="f2" className={cn((isFramingDisabled || !featureFlags.canSelectHalfBody) && "text-muted-foreground/50 cursor-not-allowed")}>Half Body</Label>
+                        </div>
+                        </TooltipTrigger>
+                        {!featureFlags.canSelectHalfBody && <TooltipContent><p>Upgrade to Tier 1 to use Half Body framing.</p></TooltipContent>}
+                    </Tooltip>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="portrait" id="f3" disabled={isFramingDisabled || !featureFlags.canSelectPortrait} />
+                            <Label htmlFor="f3" className={cn((isFramingDisabled || !featureFlags.canSelectPortrait) && "text-muted-foreground/50 cursor-not-allowed")}>Portrait</Label>
+                        </div>
+                        </TooltipTrigger>
+                        {!featureFlags.canSelectPortrait && <TooltipContent><p>Upgrade to Tier 1 to use Portrait framing.</p></TooltipContent>}
+                    </Tooltip>
+                    </TooltipProvider>
                  </RadioGroup>
               </div>
                   
               <div className="space-y-2">
-                  <Label>Background</Label>
+                  <div className="flex items-center justify-between">
+                    <Label>Background</Label>
+                    <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <div className="flex items-center gap-2">
+                                <Label htmlFor="bg-remove" className={cn(!featureFlags.canUseBackgroundRemoval && "text-muted-foreground/50 cursor-not-allowed")}>Remove BG</Label>
+                                <Switch id="bg-remove" checked={useBackgroundRemoval} onCheckedChange={setUseBackgroundRemoval} disabled={!featureFlags.canUseBackgroundRemoval} />
+                            </div>
+                        </TooltipTrigger>
+                        {!featureFlags.canUseBackgroundRemoval && <TooltipContent><p>Upgrade to Tier 1 to use Background Removal.</p></TooltipContent>}
+                    </Tooltip>
+                    </TooltipProvider>
+                  </div>
                   <Select value={background} onValueChange={(value: Background) => setBackground(value)}>
                       <SelectTrigger><SelectValue placeholder="Select background" /></SelectTrigger>
                       <SelectContent>
@@ -835,22 +962,48 @@ export default function DressXPage() {
           <div className="space-y-4">
             <h2 className="font-semibold">3. Your Wardrobe {models.length > 1 ? `(for Model ${models.indexOf(activeModel) + 1})` : ''}</h2>
             <div className="space-y-2">
-              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Tops</h3><Button size="sm" variant="outline" onClick={() => topInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
+              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Tops</h3><Button size="sm" variant="outline" onClick={() => topInputRef.current?.click()} disabled={tops.length >= featureFlags.maxClothingUploads}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
               {renderWardrobeItems(tops, activeModel.selectedTop, handleSelectTop, 'top')}
             </div>
             <div className="space-y-2">
-              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Bottoms</h3><Button size="sm" variant="outline" onClick={() => bottomInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
+              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Bottoms</h3><Button size="sm" variant="outline" onClick={() => bottomInputRef.current?.click()} disabled={bottoms.length >= featureFlags.maxClothingUploads}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
               {renderWardrobeItems(bottoms, activeModel.selectedBottom, handleSelectBottom, 'bottom')}
             </div>
             <div className="space-y-2">
-              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Dresses</h3><Button size="sm" variant="outline" onClick={() => dressInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
+              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Dresses</h3><Button size="sm" variant="outline" onClick={() => dressInputRef.current?.click()} disabled={dresses.length >= featureFlags.maxClothingUploads}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
               {renderWardrobeItems(dresses, activeModel.selectedDress, handleSelectDress, 'dress')}
             </div>
             <div className="space-y-2">
-              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Shoes (Optional)</h3><Button size="sm" variant="outline" onClick={() => shoeInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
+              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Shoes (Optional)</h3><Button size="sm" variant="outline" onClick={() => shoeInputRef.current?.click()} disabled={shoes.length >= featureFlags.maxClothingUploads}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
               {renderWardrobeItems(shoes, activeModel.selectedShoe, handleSelectShoe, 'shoe')}
             </div>
           </div>
+
+          {/* --- ADVANCED FEATURES --- */}
+          <div className="space-y-4">
+            <h2 className="font-semibold">4. Advanced Features</h2>
+            <TooltipProvider>
+            <div className="space-y-2">
+                <Tooltip>
+                    <TooltipTrigger className="w-full"><Button variant="outline" className="w-full" disabled={!featureFlags.canUseAdvancedBodyParts}>Advanced Body Part Selection</Button></TooltipTrigger>
+                    {!featureFlags.canUseAdvancedBodyParts && <TooltipContent><p>Upgrade to Tier 2 to use Advanced Body Part Selection.</p></TooltipContent>}
+                </Tooltip>
+            </div>
+            <div className="space-y-2">
+                <Tooltip>
+                    <TooltipTrigger className="w-full"><Button variant="outline" className="w-full" disabled={!featureFlags.canUse3DModels}>Generate 3D Model</Button></TooltipTrigger>
+                    {!featureFlags.canUse3DModels && <TooltipContent><p>Upgrade to Tier 3 to generate 3D models.</p></TooltipContent>}
+                </Tooltip>
+            </div>
+            <div className="space-y-2">
+                <Tooltip>
+                    <TooltipTrigger className="w-full"><Button variant="outline" className="w-full" disabled={!featureFlags.canUseVideoOutput}>Generate Short Video</Button></TooltipTrigger>
+                    {!featureFlags.canUseVideoOutput && <TooltipContent><p>Upgrade to Tier 3 to generate short videos.</p></TooltipContent>}
+                </Tooltip>
+            </div>
+            </TooltipProvider>
+          </div>
+
         </div>
       </aside>
 
@@ -915,7 +1068,7 @@ export default function DressXPage() {
           )}
           {generationsLeft !== null && generationsLeft <= 0 && (
             <p className="text-sm text-destructive mt-2 font-semibold">
-              No generations left for today. Please try again tomorrow.
+              No generations left. Please upgrade or wait for reset.
             </p>
           )}
           {generationCountError && (

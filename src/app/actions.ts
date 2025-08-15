@@ -1,4 +1,3 @@
-
 "use server";
 
 import {
@@ -6,11 +5,30 @@ import {
   type GeneratePhotorealisticOutfitInput,
   type GeneratePhotorealisticOutfitOutput,
 } from '@/ai/flows/generate-photorealistic-outfit';
-import { decrementGenerationsLeft } from '@/lib/generation-service';
+import { decrementGenerationCredits } from '@/lib/generation-service';
+import { createServer } from '@/lib/supabase/server';
 
 interface GenerateActionResult {
     generatedOutfitDataUri?: string;
     error?: string;
+}
+
+async function saveImageToHistory(userId: string, imageUrl: string, input: GeneratePhotorealisticOutfitInput) {
+    const supabase = createServer();
+    const { model, scene, wardrobe } = input;
+
+    const { error } = await supabase.from('generated_images').insert({
+        user_id: userId,
+        image_url: imageUrl, // In a real app, you'd upload the image to Supabase Storage and store the URL. For now, we store the data URI.
+        model_config: model,
+        scene_config: scene,
+        wardrobe_config: wardrobe,
+    });
+
+    if (error) {
+        console.error('Error saving generated image to Supabase:', error);
+        // We won't block the user experience for this, just log it.
+    }
 }
 
 export async function generateOutfitAction({ 
@@ -18,14 +36,27 @@ export async function generateOutfitAction({
 }: { 
     input: GeneratePhotorealisticOutfitInput,
 }): Promise<GenerateActionResult> {
+  const supabase = createServer();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "You must be logged in to generate an outfit." };
+  }
+
   try {
-    const decrementResult = await decrementGenerationsLeft();
+    // Note: I'm assuming decrementGenerationCredits is the new function that takes a userId
+    const decrementResult = await decrementGenerationCredits(user.id);
     if (!decrementResult.success) {
       return { error: decrementResult.error };
     }
 
     const output: GeneratePhotorealisticOutfitOutput = await generatePhotorealisticOutfit(input);
     
+    if (output.generatedOutfitDataUri) {
+        // Save to history in the background, don't wait for it
+        saveImageToHistory(user.id, output.generatedOutfitDataUri, input);
+    }
+
     return { 
         generatedOutfitDataUri: output.generatedOutfitDataUri,
     };
@@ -46,4 +77,30 @@ export async function generateOutfitAction({
     }
     return { error: "An unknown error occurred while generating the outfit." };
   }
+}
+
+export async function deleteImageFromHistory(imageId: string): Promise<{ success: boolean; error?: string }> {
+    if (!imageId) {
+        return { success: false, error: 'Image ID is required.' };
+    }
+
+    const supabase = createServer();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        return { success: false, error: 'You must be logged in to delete images.' };
+    }
+
+    const { error } = await supabase
+        .from('generated_images')
+        .delete()
+        .eq('id', imageId)
+        .eq('user_id', user.id); // Ensure users can only delete their own images
+
+    if (error) {
+        console.error('Error deleting image from history:', error);
+        return { success: false, error: 'Failed to delete image from history.' };
+    }
+
+    return { success: true };
 }

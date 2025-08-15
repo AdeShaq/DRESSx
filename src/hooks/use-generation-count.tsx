@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { RealtimeChannel } from '@supabase/supabase-js';
+import { RealtimeChannel, User } from '@supabase/supabase-js';
 
 export type SubscriptionTier = 'free' | 'tier1' | 'tier2' | 'tier3';
 
@@ -11,21 +11,19 @@ export const useGenerationCount = () => {
     const [resetsAt, setResetsAt] = useState<Date | null>(null);
     const [subscriptionTier, setSubscriptionTier] = useState<SubscriptionTier | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [userId, setUserId] = useState<string | null>(null);
+    const [user, setUser] = useState<User | null>(null);
 
     useEffect(() => {
         // 1. Get the initial user session
         const getSession = async () => {
             const { data: { session } } = await supabase.auth.getSession();
-            if (session) {
-                setUserId(session.user.id);
-            }
+            setUser(session?.user ?? null);
         };
         getSession();
 
         // 2. Listen for auth changes
         const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-            setUserId(session?.user?.id ?? null);
+            setUser(session?.user ?? null);
         });
 
         return () => {
@@ -36,13 +34,13 @@ export const useGenerationCount = () => {
     useEffect(() => {
         let channel: RealtimeChannel | null = null;
 
-        if (userId) {
+        if (user) {
             // 3. Fetch initial data
             const fetchInitialData = async () => {
                 const { data, error: fetchError } = await supabase
                     .from('profiles')
                     .select('current_generation_credits, credits_reset_at, subscription_tier')
-                    .eq('id', userId)
+                    .eq('id', user.id)
                     .single();
 
                 if (fetchError) {
@@ -62,10 +60,10 @@ export const useGenerationCount = () => {
 
             // 4. Set up real-time subscription
             channel = supabase
-                .channel(`profiles:id=eq.${userId}`)
+                .channel(`profiles:id=eq.${user.id}`)
                 .on(
                     'postgres_changes',
-                    { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${userId}` },
+                    { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
                     (payload) => {
                         const updatedProfile = payload.new as { current_generation_credits: number; credits_reset_at: string; subscription_tier: SubscriptionTier };
                         setGenerationsLeft(updatedProfile.current_generation_credits);
@@ -97,7 +95,7 @@ export const useGenerationCount = () => {
                 supabase.removeChannel(channel);
             }
         };
-    }, [userId]);
+    }, [user]);
 
-    return { generationsLeft, resetsAt, subscriptionTier, error };
+    return { user, generationsLeft, resetsAt, subscriptionTier, error };
 };

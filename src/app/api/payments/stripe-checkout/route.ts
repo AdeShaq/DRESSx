@@ -3,7 +3,7 @@ import { createServer } from '@/lib/supabase/server';
 import Stripe from 'stripe';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2023-10-16', // Ensure this is a version you have tested with
+  apiVersion: '2025-07-30.basil', // Ensure this is a version you have tested with
 });
 
 function getTierPriceInPence(tier: string): number {

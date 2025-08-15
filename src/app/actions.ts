@@ -15,14 +15,19 @@ interface GenerateActionResult {
 
 async function saveImageToHistory(userId: string, imageUrl: string, input: GeneratePhotorealisticOutfitInput) {
     const supabase = createServer();
-    const { model, scene, wardrobe } = input;
+
+    // The input object now has a nested structure. We can pass these nested objects directly.
+    const model_config = input.models;
+    const scene_config = input.scene;
+    // Wardrobe is now part of each model, so we can store an empty object or aggregate it if needed.
+    const wardrobe_config = {};
 
     const { error } = await supabase.from('generated_images').insert({
         user_id: userId,
-        image_url: imageUrl, // In a real app, you'd upload the image to Supabase Storage and store the URL. For now, we store the data URI.
-        model_config: model,
-        scene_config: scene,
-        wardrobe_config: wardrobe,
+        image_url: imageUrl,
+        model_config: model_config,
+        scene_config: scene_config,
+        wardrobe_config: wardrobe_config,
     });
 
     if (error) {

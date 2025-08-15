@@ -45,12 +45,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Switch } from '@/components/ui/switch';
+import { AuthModal } from '@/components/ui/AuthModal';
+import { supabase } from '@/lib/supabase/client';
 
 
 interface ClothingItem {
@@ -118,7 +129,7 @@ export default function DressXPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  const { generationsLeft, resetsAt, subscriptionTier, error: generationCountError } = useGenerationCount();
+  const { user, generationsLeft, resetsAt, subscriptionTier, error: generationCountError } = useGenerationCount();
   
   const [generationMode, setGenerationMode] = React.useState<GenerationMode>('stock');
   const [userPhoto, setUserPhoto] = React.useState<ClothingItem | null>(null);
@@ -668,7 +679,7 @@ export default function DressXPage() {
           <input 
               key={model.id}
               type="file" 
-              ref={el => poseInputRefs.current[model.id] = el} 
+              ref={el => { poseInputRefs.current[model.id] = el; }}
               onChange={handleFileUpload(() => {}, false, model.id)} 
               accept="image/*" 
               className="hidden" 
@@ -710,6 +721,34 @@ export default function DressXPage() {
                     <Skeleton className="h-[28px] w-[80px] rounded-full" />
                     <Skeleton className="h-[28px] w-[90px] rounded-full" />
                   </>
+                )}
+                {user ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                        <Avatar className="h-8 w-8">
+                          {/* You can add a user avatar image here if you have one */}
+                          <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-56" align="end" forceMount>
+                      <DropdownMenuLabel className="font-normal">
+                        <div className="flex flex-col space-y-1">
+                          <p className="text-sm font-medium leading-none">My Account</p>
+                          <p className="text-xs leading-none text-muted-foreground">
+                            {user.email}
+                          </p>
+                        </div>
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => supabase.auth.signOut()}>
+                        Log out
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <AuthModal />
                 )}
                 <Button variant="outline" size="icon" onClick={() => router.push('/history')} title="History">
                   <History className="h-5 w-5" />

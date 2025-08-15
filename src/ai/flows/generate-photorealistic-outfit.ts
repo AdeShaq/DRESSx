@@ -53,18 +53,7 @@ const ModelConfigurationSchema = z.object({
     ),
 });
 
-const GeneratePhotorealisticOutfitInputSchema = z.object({
-  generationMode: z
-    .enum(['stock', 'custom'])
-    .describe('The generation mode: stock model(s) or custom user photo.'),
-  userPhotoDataUri: z
-    .string()
-    .optional()
-    .describe(
-      "A photo of the user for 'custom' mode, as a data URI. Format: 'data:<mimetype>;base64,<encoded_data>'."
-    ),
-  models: z.array(ModelConfigurationSchema).min(1).max(2)
-    .describe('An array of configurations for each model to be generated.'),
+const SceneConfigurationSchema = z.object({
   view: z
     .enum(['front', 'back', 'three-quarters'])
     .describe('The direction the model(s) are facing (front, back, or 3/4 view).'),
@@ -107,6 +96,22 @@ const GeneratePhotorealisticOutfitInputSchema = z.object({
       'Infrared Glow',
     ])
     .describe('The photographic effect to apply to the final image.'),
+  useBackgroundRemoval: z.boolean().optional().describe('Whether to attempt to remove the background from clothing items.'),
+});
+
+const GeneratePhotorealisticOutfitInputSchema = z.object({
+  generationMode: z
+    .enum(['stock', 'custom'])
+    .describe('The generation mode: stock model(s) or custom user photo.'),
+  userPhotoDataUri: z
+    .string()
+    .optional()
+    .describe(
+      "A photo of the user for 'custom' mode, as a data URI. Format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
+  models: z.array(ModelConfigurationSchema).min(1).max(2)
+    .describe('An array of configurations for each model to be generated.'),
+  scene: SceneConfigurationSchema.describe('Configuration for the overall scene and style.'),
 });
 export type GeneratePhotorealisticOutfitInput = z.infer<
   typeof GeneratePhotorealisticOutfitInputSchema
@@ -157,7 +162,7 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
       'half-body': 'a waist-up, half-body photograph. The framing must crop the image at the model\'s waist, clearly showing the upper body and clothing',
       'portrait': 'a head-and-shoulders portrait, focusing on the face and upper torso',
     };
-    const framingInstruction = framingMap[input.framing];
+    const framingInstruction = framingMap[input.scene.framing];
 
     const bodyTypeMap = {
         'fat': 'a plus-sized, full-figured body with a realistic amount of body fat. The physique should appear natural and well-proportioned for a fat person, not exaggerated.',
@@ -178,14 +183,14 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
         'Overhead Shot': 'A shot taken from directly above the subject(s) (a top-down or bird\'s-eye view). The subjects might be looking up towards the camera. The entire subject must be visible in a full-body shot.',
         'Fisheye Lens': 'The image is captured with a fisheye lens, creating a distinct, convex, and distorted look with bulging center lines.',
     };
-    const viewAngleInstruction = viewAngleMap[input.viewAngle];
+    const viewAngleInstruction = viewAngleMap[input.scene.viewAngle];
 
     const viewDirectionMap = {
         'front': 'The model(s) are facing forward, directly towards the camera.',
         'back': 'The model(s) are turned away from the camera, with their backs facing the viewer. No faces should be visible.',
         'three-quarters': 'The model(s) are posed at a three-quarters angle to the camera, creating a sense of depth. It is a classic angle between a front and profile view.',
     };
-    const viewDirectionInstruction = viewDirectionMap[input.view];
+    const viewDirectionInstruction = viewDirectionMap[input.scene.view];
     
     let promptText = masterPrompt;
 
@@ -195,13 +200,13 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
       let customModePrompt = `\n\n//--- MODEL DESCRIPTION ---//\nGenerate ${framingInstruction} of the person from the primary reference photo.
 - **Face and Body Matching:** The person's face, hair, and physical characteristics must be an identical match to the person in the reference photo. This is the most important instruction.
 - **Clothing Integration:** The person must be dressed in an outfit created from the CLOTHING_ITEM images. It is crucial to render these clothes with photorealistic draping, folds, and shadows that conform naturally to the person's body and pose. Do not make it look like a sticker. The style, color, and texture must be an exact recreation.
-- **Framing:** Ensure the generated person is fully visible and correctly framed according to the instruction: ${input.framing}.`
+- **Framing:** Ensure the generated person is fully visible and correctly framed according to the instruction: ${input.scene.framing}.`
 
-      if (input.view === 'back') {
+      if (input.scene.view === 'back') {
         customModePrompt = `\n\n//--- MODEL DESCRIPTION ---//\nGenerate ${framingInstruction} of the person from the reference photo, but viewed from the back. The person must be turned away from the camera, showing their back. No face should be visible.
 - **Hair and Body Matching:** The hair style, color, and body type must still match the person in the reference photo.
 - **Clothing Integration:** Dress the model in the CLOTHING_ITEM images, realistically showing the back view of the clothes. The clothes should drape and conform naturally to the body.
-- **Framing:** Ensure the generated person is fully visible and correctly framed according to the instruction: ${input.framing}.`;
+- **Framing:** Ensure the generated person is fully visible and correctly framed according to the instruction: ${input.scene.framing}.`;
       }
       
       const model = input.models[0];
@@ -286,17 +291,17 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
     commonInstructions += `
 - **Viewpoint:** ${viewDirectionInstruction}
 - **Camera Angle:** ${viewAngleInstruction}
-- **Framing:** All models must be fully visible within the specified framing: ${input.framing}.`;
+- **Framing:** All models must be fully visible within the specified framing: ${input.scene.framing}.`;
     
-    commonInstructions += `\n- **Background:** The background is a ${input.background}. It should be rendered realistically with appropriate depth of field.`;
-    if (input.background === 'Black Studio') {
+    commonInstructions += `\n- **Background:** The background is a ${input.scene.background}. It should be rendered realistically with appropriate depth of field.`;
+    if (input.scene.background === 'Black Studio') {
       commonInstructions += ' Employ professional, dramatic, high-contrast studio lighting to sculpt the model\'s features.'
     }
     commonInstructions += `\n- **Lighting:** The overall lighting on the subjects and clothing must be photorealistic, high-quality, and consistent with the chosen background and effects.`;
     
-    if (input.effect !== 'None') {
+    if (input.scene.effect !== 'None') {
         let effectDescription = '';
-        switch (input.effect) {
+        switch (input.scene.effect) {
             case 'Movie-Like':
                 effectDescription = 'A cinematic, film-grade color treatment with a slightly desaturated palette, emphasizing teal and orange tones, and subtle film grain for a modern movie still aesthetic.';
                 break;

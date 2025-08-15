@@ -85,7 +85,7 @@ export function HistoryClientContent({ initialHistory }: { initialHistory: Histo
 
   React.useEffect(() => {
     setIsMounted(true);
-    if (typeof window !== 'undefined' && navigator.share) {
+    if (typeof window !== 'undefined' && navigator.share !== undefined) {
       setIsShareSupported(true);
     }
   }, []);

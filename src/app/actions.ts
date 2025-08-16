@@ -109,3 +109,24 @@ export async function deleteImageFromHistory(imageId: string): Promise<{ success
 
     return { success: true };
 }
+
+export async function completeOnboarding(): Promise<{ success: boolean; error?: string }> {
+    const supabase = createServer();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        return { success: false, error: 'You must be logged in.' };
+    }
+
+    const { error } = await supabase
+        .from('profiles')
+        .update({ has_completed_onboarding: true })
+        .eq('id', user.id);
+
+    if (error) {
+        console.error('Error completing onboarding:', error);
+        return { success: false, error: 'Failed to update your profile.' };
+    }
+
+    return { success: true };
+}

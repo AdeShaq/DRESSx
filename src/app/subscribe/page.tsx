@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase/client';
 import type { User } from '@supabase/supabase-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { useToast } from '@/hooks/use-toast';
+import { completeOnboarding } from '../actions';
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
@@ -116,12 +117,12 @@ export default function SubscribePage() {
     };
   }, []);
 
-  const handleChoosePlan = async (tierId: string, provider: 'stripe' | 'paystack') => {
+  const handleChoosePlan = async (tierId: string, provider?: 'stripe' | 'paystack') => {
     setLoadingTier(tierId);
     if (!user) {
         toast({
             title: 'Please log in',
-            description: 'You need to be logged in to choose a plan.',
+            description: 'You may need to verify your email first.',
             variant: 'destructive',
         });
         setLoadingTier(null);
@@ -129,7 +130,15 @@ export default function SubscribePage() {
     }
 
     try {
-        if (provider === 'stripe') {
+        if (tierId === 'free') {
+            const result = await completeOnboarding();
+            if (result.success) {
+                toast({ title: "You're all set!", description: "Welcome to DressX." });
+                router.push('/');
+            } else {
+                throw new Error(result.error || 'Failed to complete onboarding.');
+            }
+        } else if (provider === 'stripe') {
             const response = await fetch('/api/payments/stripe-checkout', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -216,24 +225,37 @@ export default function SubscribePage() {
                   </ul>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2">
-                  <Button
-                    className="w-full"
-                    onClick={() => handleChoosePlan(tier.priceId, 'stripe')}
-                    disabled={isCurrent || loadingTier !== null || tier.priceId === 'free'}
-                    variant={tier.isPopular ? 'default' : 'outline'}
-                  >
-                    {loadingTier === tier.priceId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    {isCurrent ? 'Current Plan' : 'Pay with Stripe'}
-                  </Button>
-                  <Button
-                    className="w-full"
-                    onClick={() => handleChoosePlan(tier.priceId, 'paystack')}
-                    disabled={isCurrent || loadingTier !== null || tier.priceId === 'free'}
-                    variant="secondary"
-                  >
-                    {loadingTier === tier.priceId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    {isCurrent ? 'Current Plan' : 'Pay with Paystack'}
-                  </Button>
+                  {tier.priceId === 'free' ? (
+                    <Button
+                        className="w-full"
+                        onClick={() => handleChoosePlan('free')}
+                        disabled={isCurrent || loadingTier !== null}
+                    >
+                        {loadingTier === tier.priceId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        {isCurrent ? 'Current Plan' : 'Get Started'}
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        className="w-full"
+                        onClick={() => handleChoosePlan(tier.priceId, 'stripe')}
+                        disabled={isCurrent || loadingTier !== null}
+                        variant={tier.isPopular ? 'default' : 'outline'}
+                      >
+                        {loadingTier === tier.priceId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        {isCurrent ? 'Current Plan' : 'Pay with Stripe'}
+                      </Button>
+                      <Button
+                        className="w-full"
+                        onClick={() => handleChoosePlan(tier.priceId, 'paystack')}
+                        disabled={isCurrent || loadingTier !== null}
+                        variant="secondary"
+                      >
+                        {loadingTier === tier.priceId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        {isCurrent ? 'Current Plan' : 'Pay with Paystack'}
+                      </Button>
+                    </>
+                  )}
                 </CardFooter>
               </Card>
             )

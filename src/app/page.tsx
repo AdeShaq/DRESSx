@@ -129,7 +129,7 @@ export default function DressXPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  const { user, generationsLeft, resetsAt, subscriptionTier, error: generationCountError } = useGenerationCount();
+  const { user, generationsLeft, resetsAt, subscriptionTier, hasCompletedOnboarding, error: generationCountError } = useGenerationCount();
   
   const [generationMode, setGenerationMode] = React.useState<GenerationMode>('stock');
   const [userPhoto, setUserPhoto] = React.useState<ClothingItem | null>(null);
@@ -346,6 +346,13 @@ export default function DressXPage() {
         }
     }
   }, [subscriptionTier, featureFlags, generationMode, models.length, framing]);
+
+  // Effect to redirect new users to the subscription page to choose a plan.
+  React.useEffect(() => {
+    if (user && hasCompletedOnboarding === false) {
+        router.push('/subscribe');
+    }
+  }, [user, hasCompletedOnboarding, router]);
 
 
   // Effect to clear user photo if custom photo is toggled off

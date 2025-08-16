@@ -12,6 +12,7 @@ export const useGenerationCount = () => {
     const [subscriptionTier, setSubscriptionTier] = useState<SubscriptionTier | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [user, setUser] = useState<User | null>(null);
+    const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean | null>(null);
 
     useEffect(() => {
         // 1. Get the initial user session
@@ -39,7 +40,7 @@ export const useGenerationCount = () => {
             const fetchInitialData = async () => {
                 const { data, error: fetchError } = await supabase
                     .from('profiles')
-                    .select('current_generation_credits, credits_reset_at, subscription_tier')
+                    .select('current_generation_credits, credits_reset_at, subscription_tier, has_completed_onboarding')
                     .eq('id', user.id)
                     .single();
 
@@ -49,10 +50,12 @@ export const useGenerationCount = () => {
                     setGenerationsLeft(null);
                     setResetsAt(null);
                     setSubscriptionTier(null);
+                    setHasCompletedOnboarding(null);
                 } else if (data) {
                     setGenerationsLeft(data.current_generation_credits);
                     setResetsAt(data.credits_reset_at ? new Date(data.credits_reset_at) : null);
                     setSubscriptionTier(data.subscription_tier as SubscriptionTier);
+                    setHasCompletedOnboarding(data.has_completed_onboarding);
                     setError(null);
                 }
             };
@@ -65,10 +68,11 @@ export const useGenerationCount = () => {
                     'postgres_changes',
                     { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${user.id}` },
                     (payload) => {
-                        const updatedProfile = payload.new as { current_generation_credits: number; credits_reset_at: string; subscription_tier: SubscriptionTier };
+                        const updatedProfile = payload.new as { current_generation_credits: number; credits_reset_at: string; subscription_tier: SubscriptionTier; has_completed_onboarding: boolean; };
                         setGenerationsLeft(updatedProfile.current_generation_credits);
                         setResetsAt(updatedProfile.credits_reset_at ? new Date(updatedProfile.credits_reset_at) : null);
                         setSubscriptionTier(updatedProfile.subscription_tier);
+                        setHasCompletedOnboarding(updatedProfile.has_completed_onboarding);
                     }
                 )
                 .subscribe((status, err) => {
@@ -97,5 +101,5 @@ export const useGenerationCount = () => {
         };
     }, [user]);
 
-    return { user, generationsLeft, resetsAt, subscriptionTier, error };
+    return { user, generationsLeft, resetsAt, subscriptionTier, hasCompletedOnboarding, error };
 };

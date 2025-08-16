@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +23,7 @@ export function AuthModal() {
   const [password, setPassword] = useState('');
   const [authView, setAuthView] = useState<'sign_in' | 'sign_up'>('sign_in');
   const { toast } = useToast();
+  const router = useRouter();
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,8 +48,8 @@ export function AuthModal() {
     try {
       const { error } = await supabase.auth.signUp({ email, password });
       if (error) throw error;
-      toast({ title: 'Check your email!', description: 'We sent a confirmation link to your email.' });
-      // The dialog should close automatically.
+      toast({ title: 'Check your email!', description: 'We sent a confirmation link to your email. Please verify your account before choosing a plan.' });
+      router.push('/subscribe');
     } catch (error) {
       if (error instanceof Error) {
         toast({ title: 'Sign Up Error', description: error.message, variant: 'destructive' });
@@ -61,6 +63,9 @@ export function AuthModal() {
     try {
         const { error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
+            options: {
+                redirectTo: `${window.location.origin}/auth/callback`,
+            },
         });
         if (error) throw error;
     } catch (error) {

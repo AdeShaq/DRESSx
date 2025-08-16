@@ -110,6 +110,27 @@ export async function deleteImageFromHistory(imageId: string): Promise<{ success
     return { success: true };
 }
 
+export async function selectTierForOnboarding(tierId: string): Promise<{ success: boolean; error?: string }> {
+    const supabase = createServer();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        return { success: false, error: 'You must be logged in.' };
+    }
+
+    const { error } = await supabase
+        .from('profiles')
+        .update({ has_completed_onboarding: true, subscription_tier: tierId })
+        .eq('id', user.id);
+
+    if (error) {
+        console.error('Error selecting tier:', error);
+        return { success: false, error: 'Failed to update your profile with the new tier.' };
+    }
+
+    return { success: true };
+}
+
 export async function completeOnboarding(): Promise<{ success: boolean; error?: string }> {
     const supabase = createServer();
     const { data: { user } } = await supabase.auth.getUser();

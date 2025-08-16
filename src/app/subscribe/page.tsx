@@ -10,14 +10,14 @@ import { supabase } from '@/lib/supabase/client';
 import type { User } from '@supabase/supabase-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { useToast } from '@/hooks/use-toast';
-import { completeOnboarding } from '../actions';
+import { selectTierForOnboarding } from '../actions';
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
 const tiers = [
   {
     name: 'Free',
-    price: '£0',
+    price: '₦0',
     priceId: 'free',
     features: [
       { text: '2 generations per week', included: true },
@@ -33,9 +33,10 @@ const tiers = [
     ],
   },
   {
-    name: 'Tier 1',
-    price: '£30',
+    name: 'Basic',
     priceId: 'tier1',
+    price: '₦3000',
+    originalPrice: '₦5000',
     features: [
       { text: '4 generations per week', included: true },
       { text: 'Up to 3 image uploads per generation', included: true },
@@ -48,9 +49,10 @@ const tiers = [
     ],
   },
   {
-    name: 'Tier 2',
-    price: '£80',
+    name: 'Pro',
     priceId: 'tier2',
+    price: '₦8000',
+    originalPrice: '₦11000',
     features: [
         { text: '6 generations per week', included: true },
         { text: 'Unlimited image uploads', included: true },
@@ -61,18 +63,19 @@ const tiers = [
         { text: '3D rotatable models', included: false },
         { text: 'Short video output', included: false },
     ],
+    isPopular: true,
   },
   {
-    name: 'Tier 3',
-    price: '£110',
+    name: 'Premium',
     priceId: 'tier3',
+    price: '₦11000',
+    originalPrice: '₦15000',
     features: [
         { text: '10 generations per week', included: true },
         { text: 'All features from Tier 2', included: true },
         { text: '3D rotatable models', included: true },
         { text: 'Short video output', included: true },
     ],
-    isPopular: true,
   },
 ];
 
@@ -117,12 +120,12 @@ export default function SubscribePage() {
     };
   }, []);
 
-  const handleChoosePlan = async (tierId: string, provider?: 'stripe' | 'paystack') => {
+  const handleChoosePlan = async (tierId: string) => {
     setLoadingTier(tierId);
     if (!user) {
         toast({
             title: 'Please log in',
-            description: 'You may need to verify your email first.',
+            description: 'You may need to verify your email first to select a plan.',
             variant: 'destructive',
         });
         setLoadingTier(null);
@@ -130,52 +133,12 @@ export default function SubscribePage() {
     }
 
     try {
-        if (tierId === 'free') {
-            const result = await completeOnboarding();
-            if (result.success) {
-                toast({ title: "You're all set!", description: "Welcome to DressX." });
-                router.push('/');
-            } else {
-                throw new Error(result.error || 'Failed to complete onboarding.');
-            }
-        } else if (provider === 'stripe') {
-            const response = await fetch('/api/payments/stripe-checkout', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ tier: tierId, userId: user.id }),
-            });
-
-            if (!response.ok) {
-                const { error } = await response.json();
-                throw new Error(error || 'Failed to create Stripe checkout session.');
-            }
-
-            const { sessionId } = await response.json();
-            const stripe = await stripePromise;
-            if (stripe) {
-                const { error } = await stripe.redirectToCheckout({ sessionId });
-                if (error) {
-                    toast({ title: 'Stripe Error', description: error.message, variant: 'destructive' });
-                }
-            }
-        } else if (provider === 'paystack') {
-            const response = await fetch('/api/payments/paystack-initiate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ tier: tierId, userId: user.id }),
-            });
-
-            if (!response.ok) {
-                const { error } = await response.json();
-                throw new Error(error || 'Failed to initialize Paystack transaction.');
-            }
-
-            const { authorizationUrl } = await response.json();
-            if (authorizationUrl) {
-                router.push(authorizationUrl);
-            } else {
-                throw new Error('Could not get Paystack authorization URL.');
-            }
+        const result = await selectTierForOnboarding(tierId);
+        if (result.success) {
+            toast({ title: "You're all set!", description: `Welcome to the ${tierId} plan.` });
+            router.push('/');
+        } else {
+            throw new Error(result.error || 'Failed to select the plan.');
         }
     } catch (error) {
         toast({
@@ -206,7 +169,13 @@ export default function SubscribePage() {
                     {tier.name}
                     {tier.isPopular && <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />}
                   </CardTitle>
-                  <CardDescription>{tier.price}/week</CardDescription>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-4xl font-bold">{tier.price}</span>
+                    {tier.originalPrice && (
+                        <span className="text-xl font-medium text-muted-foreground line-through">{tier.originalPrice}</span>
+                    )}
+                    <span className="text-muted-foreground">/week</span>
+                  </div>
                 </CardHeader>
                 <CardContent className="flex-grow">
                   <ul className="space-y-3">
@@ -225,37 +194,15 @@ export default function SubscribePage() {
                   </ul>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2">
-                  {tier.priceId === 'free' ? (
                     <Button
                         className="w-full"
-                        onClick={() => handleChoosePlan('free')}
-                        disabled={isCurrent || loadingTier !== null}
-                    >
-                        {loadingTier === tier.priceId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                        {isCurrent ? 'Current Plan' : 'Get Started'}
-                    </Button>
-                  ) : (
-                    <>
-                      <Button
-                        className="w-full"
-                        onClick={() => handleChoosePlan(tier.priceId, 'stripe')}
+                        onClick={() => handleChoosePlan(tier.priceId)}
                         disabled={isCurrent || loadingTier !== null}
                         variant={tier.isPopular ? 'default' : 'outline'}
-                      >
+                    >
                         {loadingTier === tier.priceId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                        {isCurrent ? 'Current Plan' : 'Pay with Stripe'}
-                      </Button>
-                      <Button
-                        className="w-full"
-                        onClick={() => handleChoosePlan(tier.priceId, 'paystack')}
-                        disabled={isCurrent || loadingTier !== null}
-                        variant="secondary"
-                      >
-                        {loadingTier === tier.priceId ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                        {isCurrent ? 'Current Plan' : 'Pay with Paystack'}
-                      </Button>
-                    </>
-                  )}
+                        {isCurrent ? 'Current Plan' : 'Choose Plan'}
+                    </Button>
                 </CardFooter>
               </Card>
             )

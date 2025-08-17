@@ -383,11 +383,11 @@ export default function ResultPage() {
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Regenerate
               </Button>
-              <Button onClick={handleDownload} variant="primary">
+              <Button onClick={handleDownload} variant="accent">
                 <Download className="mr-2 h-4 w-4" /> Download
               </Button>
               {isShareSupported && (
-                <Button onClick={handleShare} variant="primary">
+                <Button onClick={handleShare} variant="accent">
                   <Share2 className="mr-2 h-4 w-4" /> Share
                 </Button>
               )}
@@ -406,7 +406,7 @@ export default function ResultPage() {
               </CardDescription>
             </CardHeader>
             <CardFooter>
-              <Button className="w-full" onClick={handleBackToEdit} variant="primary">
+              <Button className="w-full" onClick={handleBackToEdit} variant="accent">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Go Back to Creation
               </Button>
             </CardFooter>

@@ -6,6 +6,7 @@ import * as React from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
+  Edit,
   Footprints,
   History,
   Move,
@@ -37,42 +38,34 @@ import CountdownTimer from '@/components/CountdownTimer';
 import { Onboarding } from '@/components/Onboarding';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AnimatePresence } from 'framer-motion';
+import { ModelSection } from '@/components/sections/ModelSection';
+import { SceneStyleSection } from '@/components/sections/SceneStyleSection';
+import { WardrobeSection } from '@/components/sections/WardrobeSection';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
+import {
+    ClothingItem,
+    PageStatus,
+    Section,
+    GenerationMode,
+    Race,
+    BodyType,
+    Background,
+    Effect,
+    Framing,
+    View,
+    ViewAngle,
+    Theme,
+    ModelConfig,
+    WorkspaceState
+} from '@/lib/types';
 
-
-interface ClothingItem {
-  id: string;
-  dataUri: string;
-}
-
-type PageStatus = 'loading' | 'onboarding' | 'ready';
-type GenerationMode = 'stock' | 'custom';
-type Race = 'None' | 'Black American' | 'Black' | 'Asian' | 'Indian' | 'White';
-type BodyType = 'fat' | 'chubby' | 'slim' | 'fit' | 'muscular' | 'model' | 'bulky' | 'shredded';
-type Background = 'Neutral Gray Studio' | 'Black Studio' |'Outdoor City Street' | 'Beach Sunset' | 'Forest Path' | 'Cozy Cafe' | 'Urban Rooftop' | 'Minimalist White Room' | 'Vibrant Graffiti Wall';
-type Effect = 'None' | 'Movie-Like' | 'Golden Hour' | 'Dreamy' | 'VHS' | 'Black & White' | 'Sepia Tone' | 'High Contrast' | 'Infrared Glow';
-type Framing = 'full-body' | 'half-body' | 'portrait';
-type View = 'front' | 'back' | 'three-quarters';
-type ViewAngle = 'Eye-Level' | 'Low Angle' | 'High Angle' | "Worm's-Eye View" | 'Overhead Shot' | 'Fisheye Lens';
-type Theme = 'light' | 'dark';
-
-interface ModelConfig {
-  id: string;
-  race: Race;
-  gender: 'male' | 'female';
-  bodyType: BodyType;
-  selectedTop: string | null;
-  selectedBottom: string | null;
-  selectedDress: string | null;
-  selectedShoe: string | null;
-  posePhoto: ClothingItem | null;
-}
 
 const ONBOARDING_KEY = 'dressx_onboarding_complete_v2'; 
 const GENERATION_INPUT_KEY = 'dressx_generation_input_v2';
@@ -90,22 +83,6 @@ const defaultModelConfig = (): ModelConfig => ({
   selectedShoe: null,
   posePhoto: null,
 });
-
-interface WorkspaceState {
-  generationMode: GenerationMode;
-  userPhoto: ClothingItem | null;
-  models: ModelConfig[];
-  view: View;
-  viewAngle: ViewAngle;
-  framing: Framing;
-  background: Background;
-  effect: Effect;
-  tops: ClothingItem[];
-  bottoms: ClothingItem[];
-  dresses: ClothingItem[];
-  shoes: ClothingItem[];
-  savedAt: number; // Timestamp
-}
 
 export default function DressXPage() {
   const { toast } = useToast();
@@ -133,6 +110,7 @@ export default function DressXPage() {
   const [theme, setTheme] = React.useState<Theme>('dark');
 
   const [pageStatus, setPageStatus] = React.useState<PageStatus>('loading');
+  const [currentSection, setCurrentSection] = React.useState<Section>('models');
 
   const userPhotoInputRef = React.useRef<HTMLInputElement>(null);
   const poseInputRefs = React.useRef<Record<string, HTMLInputElement | null>>({});
@@ -538,6 +516,12 @@ export default function DressXPage() {
     
   const isFramingDisabled = viewAngle === "Worm's-Eye View" || viewAngle === 'Overhead Shot';
 
+  const sectionVariants = {
+    hidden: { opacity: 0, x: 50 },
+    visible: { opacity: 1, x: 0, transition: { duration: 0.3, ease: 'easeOut' } },
+    exit: { opacity: 0, x: -50, transition: { duration: 0.2, ease: 'easeIn' } },
+  };
+
   const renderGenerateButtonContent = () => {
     if (generationCountError) {
       return 'Generation Service Error';
@@ -570,9 +554,9 @@ export default function DressXPage() {
       {models.map(model => (
           <input 
               key={model.id}
-              type="file" 
-              ref={el => poseInputRefs.current[model.id] = el} 
-              onChange={handleFileUpload(() => {}, false, model.id)} 
+              type="file"
+              ref={(el) => { poseInputRefs.current[model.id] = el; }}
+              onChange={handleFileUpload(() => {}, false, model.id)}
               accept="image/*" 
               className="hidden" 
           />
@@ -622,308 +606,194 @@ export default function DressXPage() {
           </header>
         </div>
 
-        <div className="p-4 flex flex-col gap-6 overflow-y-auto">
-          {/* --- MODEL CONFIGURATION --- */}
-          <div className="space-y-4">
-            <h2 className="font-semibold">1. Your Model(s)</h2>
-            <div className="space-y-2">
-                <Label>Generation Mode</Label>
-                <RadioGroup value={generationMode} onValueChange={(value: GenerationMode) => setGenerationMode(value)} className="grid grid-cols-2 gap-2">
-                    <Label htmlFor="mode-stock" className={cn("flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground cursor-pointer", generationMode === 'stock' && "border-primary")}>
-                        <RadioGroupItem value="stock" id="mode-stock" className="sr-only" />
-                        <Users className="mb-2 h-5 w-5" />
-                        Stock
-                    </Label>
-                    <Label htmlFor="mode-custom" className={cn("flex flex-col items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground cursor-pointer", generationMode === 'custom' && "border-primary")}>
-                        <RadioGroupItem value="custom" id="mode-custom" className="sr-only" />
-                        <Camera className="mb-2 h-5 w-5" />
-                        Custom
-                    </Label>
-                </RadioGroup>
-            </div>
-
-            {generationMode === 'custom' && (
-                userPhoto ? (
-                <div className="relative group w-full aspect-[4/5] rounded-lg overflow-hidden">
-                    <Image src={userPhoto.dataUri} alt="User" fill className="object-cover" />
-                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="destructive" onClick={() => removeItem(userPhoto.id, 'user')}>
-                        <Trash2 className="mr-2 h-4 w-4" /> Change Photo
-                    </Button>
-                    </div>
-                </div>
-                ) : (
-                <button onClick={() => userPhotoInputRef.current?.click()} className="w-full aspect-[4/5] rounded-lg border-2 border-dashed flex flex-col items-center justify-center hover:border-primary transition-colors">
-                    <User className="h-10 w-10 text-muted-foreground" />
-                    <span className="mt-2 text-sm font-medium">Add Photo of Yourself</span>
-                </button>
-                )
-            )}
-            
-            {generationMode === 'stock' && (
-                <div className="space-y-2">
-                    <Label>Number of Models</Label>
-                    <Select value={String(models.length)} onValueChange={(value) => updateModelCount(Number(value))}>
-                        <SelectTrigger><SelectValue/></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="1">1 Model</SelectItem>
-                            <SelectItem value="2">2 Models</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-            )}
-            
-            <Tabs value={activeModelTab} onValueChange={setActiveModelTab} className="w-full">
-              {models.length > 1 && (
-                <TabsList className="grid w-full grid-cols-2">
-                  {models.map((m, i) => (
-                    <TabsTrigger key={m.id} value={m.id}>Model {i + 1}</TabsTrigger>
-                  ))}
-                </TabsList>
-              )}
-              {models.map((model, index) => (
-                <TabsContent key={model.id} value={model.id} className="space-y-4">
-                  {generationMode === 'stock' && (
-                    <div className="space-y-2">
-                      <Label>Race (Model {index + 1})</Label>
-                      <Select value={model.race} onValueChange={(value: Race) => updateModelConfig(model.id, { race: value })}>
-                          <SelectTrigger><SelectValue placeholder="Select race" /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="None">None</SelectItem>
-                            <SelectItem value="Black American">Black American</SelectItem>
-                            <SelectItem value="Black">Black</SelectItem>
-                            <SelectItem value="Asian">Asian</SelectItem>
-                            <SelectItem value="Indian">Indian</SelectItem>
-                            <SelectItem value="White">White</SelectItem>
-                          </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-                  <div className="space-y-2">
-                      <Label>Gender (Model {index + 1})</Label>
-                      <RadioGroup value={model.gender} onValueChange={(value: 'male' | 'female') => updateModelConfig(model.id, { gender: value })} className="flex gap-4">
-                        <div className="flex items-center space-x-2"><RadioGroupItem value="male" id={`m${model.id}`} /><Label htmlFor={`m${model.id}`}>Male</Label></div>
-                        <div className="flex items-center space-x-2"><RadioGroupItem value="female" id={`f${model.id}`} /><Label htmlFor={`f${model.id}`}>Female</Label></div>
-                      </RadioGroup>
+        <div className="p-4 flex flex-col gap-4">
+          <Button
+              variant={currentSection === 'models' ? 'accent' : 'outline'}
+              onClick={() => setCurrentSection('models')}
+              className="w-full justify-start text-left h-auto"
+              size="lg"
+          >
+              <div className="flex items-center">
+                  <div className="mr-4 text-lg font-bold rounded-full bg-primary/20 p-3 w-10 h-10 flex items-center justify-center">1</div>
+                  <div>
+                      <p className="font-semibold text-base">Your Model(s)</p>
+                      <p className="text-sm text-muted-foreground">Define your character</p>
                   </div>
-                   <div className="space-y-2">
-                    <Label>Body Type (Model {index + 1})</Label>
-                    <Select value={model.bodyType} onValueChange={(value: BodyType) => updateModelConfig(model.id, { bodyType: value })}>
-                        <SelectTrigger><SelectValue placeholder="Select body type" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="slim">Slim</SelectItem>
-                          <SelectItem value="fit">Fit</SelectItem>
-                          <SelectItem value="muscular">Muscular</SelectItem>
-                          <SelectItem value="shredded">Shredded</SelectItem>
-                          <SelectItem value="model">Model</SelectItem>
-                          <SelectItem value="chubby">Chubby</SelectItem>
-                          <SelectItem value="fat">Fat</SelectItem>
-                          <SelectItem value="bulky">Bulky</SelectItem>
-                        </SelectContent>
-                    </Select>
+              </div>
+          </Button>
+          <Button
+              variant={currentSection === 'scene' ? 'accent' : 'outline'}
+              onClick={() => setCurrentSection('scene')}
+              className="w-full justify-start text-left h-auto"
+              size="lg"
+          >
+              <div className="flex items-center">
+                  <div className="mr-4 text-lg font-bold rounded-full bg-primary/20 p-3 w-10 h-10 flex items-center justify-center">2</div>
+                  <div>
+                      <p className="font-semibold text-base">Scene & Style</p>
+                      <p className="text-sm text-muted-foreground">Set the stage</p>
                   </div>
-                   <div className="space-y-2">
-                        <Label>Pose Reference (Model {index + 1})</Label>
-                        {model.posePhoto ? (
-                          <div className="relative group w-full aspect-square rounded-lg overflow-hidden">
-                            <Image src={model.posePhoto.dataUri} alt="Pose Reference" fill className="object-cover" />
-                            <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                              <Button variant="destructive" onClick={() => removePosePhoto(model.id)}><Trash2 className="mr-2 h-4 w-4" />Change Pose</Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <button onClick={() => poseInputRefs.current[model.id]?.click()} className="w-full aspect-square rounded-lg border-2 border-dashed flex flex-col items-center justify-center hover:border-primary transition-colors">
-                            <Move className="h-10 w-10 text-muted-foreground" />
-                            <span className="mt-2 text-sm font-medium">Add Pose</span>
-                          </button>
-                        )}
-                    </div>
-                </TabsContent>
-              ))}
-            </Tabs>
-          </div>
-
-          {/* --- SCENE & STYLE --- */}
-          <div className="space-y-4">
-              <h2 className="font-semibold">2. Scene &amp; Style</h2>
-              
-              <div className="space-y-2">
-                  <Label>View Direction</Label>
-                  <RadioGroup value={view} onValueChange={(value: View) => setView(value)} className="grid grid-cols-3 gap-2">
-                      <Label htmlFor="v1" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground cursor-pointer", view === 'front' && "border-primary")}>
-                          <RadioGroupItem value="front" id="v1" className="sr-only" />Front
-                      </Label>
-                      <Label htmlFor="v2" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground cursor-pointer", view === 'back' && "border-primary")}>
-                          <RadioGroupItem value="back" id="v2" className="sr-only" />Back
-                      </Label>
-                      <Label htmlFor="v3" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground cursor-pointer", view === 'three-quarters' && "border-primary")}>
-                          <RadioGroupItem value="three-quarters" id="v3" className="sr-only" />3/4 View
-                      </Label>
-                  </RadioGroup>
               </div>
-              <div className="space-y-2">
-                <Label>Framing</Label>
-                 <RadioGroup value={framing} onValueChange={(v: Framing) => !isFramingDisabled && setFraming(v)} className="flex gap-4">
-                    <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="full-body" id="f1" disabled={isFramingDisabled} />
-                        <Label htmlFor="f1" className={cn(isFramingDisabled && "text-muted-foreground/50")}>Full Body</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="half-body" id="f2" disabled={isFramingDisabled} />
-                        <Label htmlFor="f2" className={cn(isFramingDisabled && "text-muted-foreground/50")}>Half Body</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="portrait" id="f3" disabled={isFramingDisabled} />
-                        <Label htmlFor="f3" className={cn(isFramingDisabled && "text-muted-foreground/50")}>Portrait</Label>
-                    </div>
-                 </RadioGroup>
+          </Button>
+          <Button
+              variant={currentSection === 'wardrobe' ? 'accent' : 'outline'}
+              onClick={() => setCurrentSection('wardrobe')}
+              className="w-full justify-start text-left h-auto"
+              size="lg"
+          >
+              <div className="flex items-center">
+                  <div className="mr-4 text-lg font-bold rounded-full bg-primary/20 p-3 w-10 h-10 flex items-center justify-center">3</div>
+                  <div>
+                      <p className="font-semibold text-base">Your Wardrobe</p>
+                      <p className="text-sm text-muted-foreground">Choose your outfit</p>
+                  </div>
               </div>
-                  
-              <div className="space-y-2">
-                  <Label>Background</Label>
-                  <Select value={background} onValueChange={(value: Background) => setBackground(value)}>
-                      <SelectTrigger><SelectValue placeholder="Select background" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Neutral Gray Studio">Neutral Gray Studio</SelectItem>
-                        <SelectItem value="Black Studio">Black Studio</SelectItem>
-                        <SelectItem value="Outdoor City Street">Outdoor City Street</SelectItem>
-                        <SelectItem value="Beach Sunset">Beach Sunset</SelectItem>
-                        <SelectItem value="Forest Path">Forest Path</SelectItem>
-                        <SelectItem value="Cozy Cafe">Cozy Cafe</SelectItem>
-                        <SelectItem value="Urban Rooftop">Urban Rooftop</SelectItem>
-                        <SelectItem value="Minimalist White Room">Minimalist White Room</SelectItem>
-                        <SelectItem value="Vibrant Graffiti Wall">Vibrant Graffiti Wall</SelectItem>
-                      </SelectContent>
-                  </Select>
-              </div>
-              
-              <div className="space-y-2">
-                  <Label>Camera Angle</Label>
-                  <Select value={viewAngle} onValueChange={(value: ViewAngle) => setViewAngle(value)}>
-                      <SelectTrigger><SelectValue placeholder="Select view angle" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Eye-Level">Eye-Level</SelectItem>
-                        <SelectItem value="Low Angle">Low Angle</SelectItem>
-                        <SelectItem value="High Angle">High Angle</SelectItem>
-                        <SelectItem value="Worm's-Eye View">Worm's-Eye View</SelectItem>
-                        <SelectItem value="Overhead Shot">Overhead Shot</SelectItem>
-                        <SelectItem value="Fisheye Lens">Fisheye Lens</SelectItem>
-                      </SelectContent>
-                  </Select>
-              </div>
-              
-               <div className="space-y-2">
-                  <Label>Effect</Label>
-                  <Select value={effect} onValueChange={(value: Effect) => setEffect(value)}>
-                      <SelectTrigger><SelectValue placeholder="Select effect" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="None">None</SelectItem>
-                        <SelectItem value="Movie-Like">Movie-Like</SelectItem>
-                        <SelectItem value="Golden Hour">Golden Hour</SelectItem>
-                        <SelectItem value="Dreamy">Dreamy</SelectItem>
-                        <SelectItem value="VHS">VHS</SelectItem>
-                        <SelectItem value="Black & White">Black & White</SelectItem>
-                        <SelectItem value="Sepia Tone">Sepia Tone</SelectItem>
-                        <SelectItem value="High Contrast">High Contrast</SelectItem>
-                        <SelectItem value="Infrared Glow">Infrared Glow</SelectItem>
-                      </SelectContent>
-                  </Select>
-              </div>
-          </div>
-
-          {/* --- WARDROBE --- */}
-          <div className="space-y-4">
-            <h2 className="font-semibold">3. Your Wardrobe {models.length > 1 ? `(for Model ${models.indexOf(activeModel) + 1})` : ''}</h2>
-            <div className="space-y-2">
-              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Tops</h3><Button size="sm" variant="outline" onClick={() => topInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
-              {renderWardrobeItems(tops, activeModel.selectedTop, handleSelectTop, 'top')}
-            </div>
-            <div className="space-y-2">
-              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Bottoms</h3><Button size="sm" variant="outline" onClick={() => bottomInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
-              {renderWardrobeItems(bottoms, activeModel.selectedBottom, handleSelectBottom, 'bottom')}
-            </div>
-            <div className="space-y-2">
-              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Dresses</h3><Button size="sm" variant="outline" onClick={() => dressInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
-              {renderWardrobeItems(dresses, activeModel.selectedDress, handleSelectDress, 'dress')}
-            </div>
-            <div className="space-y-2">
-              <div className="flex justify-between items-center"><h3 className="text-sm font-medium">Shoes (Optional)</h3><Button size="sm" variant="outline" onClick={() => shoeInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
-              {renderWardrobeItems(shoes, activeModel.selectedShoe, handleSelectShoe, 'shoe')}
-            </div>
-          </div>
+          </Button>
         </div>
       </aside>
 
-      <main className="flex-1 p-4 md:p-6 flex items-center justify-center relative">
-        <motion.div
-          key="placeholder"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="flex flex-col items-center gap-8 text-center max-w-lg"
-        >
-           <div className="flex flex-wrap justify-center items-start gap-4 md:gap-6">
-             {models.map((model, index) => {
-                const top = tops.find(t => t.id === model.selectedTop);
-                const bottom = bottoms.find(b => b.id === model.selectedBottom);
-                const dress = dresses.find(d => d.id === model.selectedDress);
-                const shoe = shoes.find(s => s.id === model.selectedShoe);
-                return (
-                    <div key={model.id} className="flex flex-col items-center gap-4">
-                        <p className="font-bold text-lg">Model {index + 1}</p>
-                        <div className="flex gap-2">
-                        
-                            <div className="flex flex-col items-center gap-2">
-                                <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                                {generationMode === 'custom' && userPhoto ? <Image src={userPhoto.dataUri} alt="User" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <User className="h-10 w-10 text-muted-foreground" />}
-                                </div>
-                            </div>
-                        
-                        <div className="flex flex-col items-center gap-2">
-                            <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                            {dress ? <Image src={dress.dataUri} alt="Dress" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : (top ? <Image src={top.dataUri} alt="Top" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Shirt className="h-10 w-10 text-muted-foreground" />)}
-                            </div>
-                        </div>
-                         { !dress && (
-                            <div className="flex flex-col items-center gap-2">
-                                <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                                    {bottom ? <Image src={bottom.dataUri} alt="Bottom" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Swords className="h-10 w-10 text-muted-foreground -rotate-45" />}
-                                </div>
-                            </div>
-                         )}
-                         <div className="flex flex-col items-center gap-2">
-                            <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                            {shoe ? <Image src={shoe.dataUri} alt="Shoes" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <FootprintsIcon className="h-10 w-10 text-muted-foreground" />}
-                            </div>
-                        </div>
-                        </div>
-                    </div>
-                );
-             })}
-           </div>
-          <Button
-            size="lg"
-            onClick={handleGenerateOutfit}
-            disabled={!isReadyToGenerate || generationsLeft === null || generationsLeft <= 0 || !!generationCountError}
-            variant="accent"
-          >
-            {renderGenerateButtonContent()}
-          </Button>
-          {!isReadyToGenerate && (
-            <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-              Please select a generation mode, model details (if applicable), and a top or dress for each model to begin.
-            </p>
+      <main className="flex-1 p-4 md:p-6 flex items-start justify-center relative overflow-y-auto">
+        <AnimatePresence mode="wait">
+          {currentSection === 'models' && (
+            <motion.div key="models" variants={sectionVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-2xl">
+              <ModelSection
+                generationMode={generationMode}
+                setGenerationMode={setGenerationMode}
+                userPhoto={userPhoto}
+                models={models}
+                updateModelCount={updateModelCount}
+                activeModelTab={activeModelTab}
+                setActiveModelTab={setActiveModelTab}
+                updateModelConfig={updateModelConfig}
+                removeItem={removeItem}
+                removePosePhoto={removePosePhoto}
+                userPhotoInputRef={userPhotoInputRef}
+                poseInputRefs={poseInputRefs}
+                setCurrentSection={setCurrentSection}
+              />
+            </motion.div>
           )}
-          {generationsLeft !== null && generationsLeft <= 0 && (
-            <p className="text-sm text-destructive mt-2 font-semibold">
-              No generations left for today. Please try again tomorrow.
-            </p>
+          {currentSection === 'scene' && (
+            <motion.div key="scene" variants={sectionVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-2xl">
+              <SceneStyleSection
+                view={view}
+                setView={setView}
+                viewAngle={viewAngle}
+                setViewAngle={setViewAngle}
+                framing={framing}
+                setFraming={setFraming}
+                background={background}
+                setBackground={setBackground}
+                effect={effect}
+                setEffect={setEffect}
+                isFramingDisabled={isFramingDisabled}
+                setCurrentSection={setCurrentSection}
+              />
+            </motion.div>
           )}
-          {generationCountError && (
-            <p className="text-sm text-destructive mt-2 font-semibold">
-              {generationCountError}
-            </p>
+          {currentSection === 'wardrobe' && (
+            <motion.div key="wardrobe" variants={sectionVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-2xl">
+              <WardrobeSection
+                models={models}
+                activeModel={activeModel}
+                tops={tops}
+                bottoms={bottoms}
+                dresses={dresses}
+                shoes={shoes}
+                handleSelectTop={handleSelectTop}
+                handleSelectBottom={handleSelectBottom}
+                handleSelectDress={handleSelectDress}
+                handleSelectShoe={handleSelectShoe}
+                topInputRef={topInputRef}
+                bottomInputRef={bottomInputRef}
+                dressInputRef={dressInputRef}
+                shoeInputRef={shoeInputRef}
+                setCurrentSection={setCurrentSection}
+                renderWardrobeItems={renderWardrobeItems}
+              />
+            </motion.div>
           )}
-        </motion.div>
+          {currentSection === 'preview' && (
+             <motion.div
+                key="placeholder"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex flex-col items-center gap-8 text-center max-w-lg"
+              >
+                 <div className="flex flex-wrap justify-center items-start gap-4 md:gap-6">
+                   {models.map((model, index) => {
+                      const top = tops.find(t => t.id === model.selectedTop);
+                      const bottom = bottoms.find(b => b.id === model.selectedBottom);
+                      const dress = dresses.find(d => d.id === model.selectedDress);
+                      const shoe = shoes.find(s => s.id === model.selectedShoe);
+                      return (
+                          <div key={model.id} className="flex flex-col items-center gap-4">
+                              <p className="font-bold text-lg">Model {index + 1}</p>
+                              <div className="flex gap-2">
+
+                                  <div className="flex flex-col items-center gap-2">
+                                      <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                      {generationMode === 'custom' && userPhoto ? <Image src={userPhoto.dataUri} alt="User" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <User className="h-10 w-10 text-muted-foreground" />}
+                                      </div>
+                                  </div>
+
+                              <div className="flex flex-col items-center gap-2">
+                                  <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                  {dress ? <Image src={dress.dataUri} alt="Dress" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : (top ? <Image src={top.dataUri} alt="Top" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Shirt className="h-10 w-10 text-muted-foreground" />)}
+                                  </div>
+                              </div>
+                               { !dress && (
+                                  <div className="flex flex-col items-center gap-2">
+                                      <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                          {bottom ? <Image src={bottom.dataUri} alt="Bottom" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Swords className="h-10 w-10 text-muted-foreground -rotate-45" />}
+                                      </div>
+                                  </div>
+                               )}
+                               <div className="flex flex-col items-center gap-2">
+                                  <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                  {shoe ? <Image src={shoe.dataUri} alt="Shoes" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <FootprintsIcon className="h-10 w-10 text-muted-foreground" />}
+                                  </div>
+                              </div>
+                              </div>
+                          </div>
+                      );
+                   })}
+                 </div>
+                <div className="flex gap-4">
+                    <Button
+                        size="lg"
+                        onClick={() => setCurrentSection('models')}
+                        variant="outline"
+                    >
+                        <Edit className="mr-2 h-5 w-5" /> Edit
+                    </Button>
+                    <Button
+                      size="lg"
+                      onClick={handleGenerateOutfit}
+                      disabled={!isReadyToGenerate || generationsLeft === null || generationsLeft <= 0 || !!generationCountError}
+                      variant="accent"
+                    >
+                      {renderGenerateButtonContent()}
+                    </Button>
+                </div>
+                {!isReadyToGenerate && (
+                  <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+                    Please select a generation mode, model details (if applicable), and a top or dress for each model to begin.
+                  </p>
+                )}
+                {generationsLeft !== null && generationsLeft <= 0 && (
+                  <p className="text-sm text-destructive mt-2 font-semibold">
+                    No generations left for today. Please try again tomorrow.
+                  </p>
+                )}
+                {generationCountError && (
+                  <p className="text-sm text-destructive mt-2 font-semibold">
+                    {generationCountError}
+                  </p>
+                )}
+              </motion.div>
+          )}
+        </AnimatePresence>
       </main>
     </div>
   );

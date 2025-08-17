@@ -1,6 +1,6 @@
 "use client";
 
-import *a React from "react";
+import React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";

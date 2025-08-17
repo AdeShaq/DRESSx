@@ -205,6 +205,15 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black p-4">
+      {step !== 'intro' && !introOnly && (
+        <Button
+          onClick={onComplete}
+          variant="ghost"
+          className="absolute top-4 right-4 z-10 text-white hover:bg-white/10 hover:text-white"
+        >
+          Skip
+        </Button>
+      )}
       <AnimatePresence mode="wait">
         {renderStep()}
       </AnimatePresence>

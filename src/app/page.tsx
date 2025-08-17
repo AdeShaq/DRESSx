@@ -174,14 +174,18 @@ export default function DressXPage() {
 
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
+      const isLoggedIn = sessionStorage.getItem('isLoggedIn') === 'true';
       const onboardingComplete = sessionStorage.getItem(ONBOARDING_KEY) === 'true';
-      if (onboardingComplete) {
+
+      if (onboardingComplete && !isLoggedIn) {
+        router.push('/signup');
+      } else if (onboardingComplete && isLoggedIn) {
         setPageStatus('ready');
       } else {
         setPageStatus('onboarding');
       }
     }
-  }, []);
+  }, [router]);
   
   React.useEffect(() => {
     if (viewAngle === "Worm's-Eye View" || viewAngle === 'Overhead Shot') {
@@ -547,7 +551,7 @@ export default function DressXPage() {
     onSelect: (id: string, modelId: string) => void,
     type: 'top' | 'bottom' | 'dress' | 'shoe'
   ) => (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-4 gap-2">
       {items.map(item => (
         <motion.div key={item.id} className="relative group" layout>
           <button
@@ -598,7 +602,7 @@ export default function DressXPage() {
     slot: AccessorySlot,
     onSelect: (modelId: string, slot: AccessorySlot, itemId: string) => void,
   ) => (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-4 gap-2">
       {items.map(item => (
         <motion.div key={item.id} className="relative group" layout>
           <button
@@ -906,11 +910,22 @@ export default function DressXPage() {
                       const bottom = bottoms.find(b => b.id === model.selectedBottom);
                       const dress = dresses.find(d => d.id === model.selectedDress);
                       const shoe = shoes.find(s => s.id === model.selectedShoe);
-                      return (
-                          <div key={model.id} className="flex flex-col items-center gap-4">
-                              <p className="font-bold text-lg">Model {index + 1}</p>
-                              <div className="flex gap-2">
 
+                      const allItems = [
+                          ...tops, ...bottoms, ...dresses, ...shoes,
+                          ...wristItems, ...handItems, ...fingerItems, ...ankleItems, ...feetItems,
+                          ...neckItems, ...eyeColorItems, ...glassesItems, ...noseItems, ...hairItems,
+                          ...earItems, ...headsetItems
+                      ];
+
+                      const selectedAccessories = Object.values(model.accessories).map(itemId => {
+                          return allItems.find(item => item.id === itemId);
+                      }).filter((item): item is ClothingItem => !!item);
+
+                      return (
+                          <div key={model.id} className="flex flex-col items-center gap-4 p-4 border rounded-lg">
+                              <p className="font-bold text-lg">Model {index + 1}</p>
+                              <div className="flex flex-wrap justify-center gap-2">
                                   <div className="flex flex-col items-center gap-2">
                                       <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
                                       {generationMode === 'custom' && userPhoto ? <Image src={userPhoto.dataUri} alt="User" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <User className="h-10 w-10 text-muted-foreground" />}
@@ -930,11 +945,23 @@ export default function DressXPage() {
                                   </div>
                                )}
                                <div className="flex flex-col items-center gap-2">
-                                  <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                                  {shoe ? <Image src={shoe.dataUri} alt="Shoes" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <FootprintsIcon className="h-10 w-10 text-muted-foreground" />}
+                                  <div className="h-20 w-20 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                  {shoe ? <Image src={shoe.dataUri} alt="Shoes" width={80} height={80} className="rounded-full object-cover h-full w-full" /> : <FootprintsIcon className="h-8 w-8 text-muted-foreground" />}
                                   </div>
                               </div>
                               </div>
+                              {selectedAccessories.length > 0 && (
+                                <div className="w-full pt-2 mt-2 border-t">
+                                    <p className="text-sm font-medium mb-2">Accessories</p>
+                                    <div className="flex flex-wrap justify-center gap-2">
+                                        {selectedAccessories.map(item => (
+                                            <div key={item.id} className="h-12 w-12 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                                <Image src={item.dataUri} alt="Accessory" width={48} height={48} className="rounded-full object-cover h-full w-full" />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                              )}
                           </div>
                       );
                    })}

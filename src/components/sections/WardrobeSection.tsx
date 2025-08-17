@@ -1,11 +1,17 @@
 import * as React from 'react';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 import { Button } from '@/components/ui/button';
-import { ModelConfig, ClothingItem, Section } from '@/lib/types';
+import { ModelConfig, ClothingItem, Section, Framing } from '@/lib/types';
+import { ClothingEditor } from '@/components/editors/ClothingEditor';
+import { HandEditor } from '@/components/editors/HandEditor';
+import { LegEditor } from '@/components/editors/LegEditor';
+import { NeckEditor } from '@/components/editors/NeckEditor';
+import { PortraitEditor } from '@/components/editors/PortraitEditor';
 
 interface WardrobeSectionProps {
+  framing: Framing;
   models: ModelConfig[];
   activeModel: ModelConfig;
   tops: ClothingItem[];
@@ -29,24 +35,44 @@ interface WardrobeSectionProps {
   ) => React.ReactNode;
 }
 
-export const WardrobeSection: React.FC<WardrobeSectionProps> = ({
-  models,
-  activeModel,
-  tops,
-  bottoms,
-  dresses,
-  shoes,
-  handleSelectTop,
-  handleSelectBottom,
-  handleSelectDress,
-  handleSelectShoe,
-  topInputRef,
-  bottomInputRef,
-  dressInputRef,
-  shoeInputRef,
-  setCurrentSection,
-  renderWardrobeItems
-}) => {
+export const WardrobeSection: React.FC<WardrobeSectionProps> = (props) => {
+  const {
+    framing,
+    models,
+    activeModel,
+    setCurrentSection,
+  } = props;
+
+  const renderContent = () => {
+    switch (framing) {
+      case 'left hand':
+      case 'right hand':
+        return <HandEditor />;
+      case 'left leg':
+      case 'right leg':
+        return <LegEditor />;
+      case 'neck':
+        return <NeckEditor />;
+      case 'portrait':
+        return <PortraitEditor />;
+      case 'Top':
+      case 'Bottom':
+        return <ClothingEditor {...props} />;
+      case 'full-body':
+        return (
+          <div className="space-y-8">
+            <ClothingEditor {...props} />
+            <PortraitEditor />
+            <NeckEditor />
+            <HandEditor />
+            <LegEditor />
+          </div>
+        );
+      default:
+        return <ClothingEditor {...props} />;
+    }
+  };
+
   return (
     <motion.div
       className="space-y-6 p-1"
@@ -57,37 +83,7 @@ export const WardrobeSection: React.FC<WardrobeSectionProps> = ({
     >
       <h2 className="text-3xl font-bold tracking-tight">3. Your Wardrobe {models.length > 1 ? `(for Model ${models.indexOf(activeModel) + 1})` : ''}</h2>
 
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold">Tops</h3>
-          <Button size="sm" variant="outline" onClick={() => topInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button>
-        </div>
-        {renderWardrobeItems(tops, activeModel.selectedTop, handleSelectTop, 'top')}
-      </div>
-
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold">Bottoms</h3>
-          <Button size="sm" variant="outline" onClick={() => bottomInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button>
-        </div>
-        {renderWardrobeItems(bottoms, activeModel.selectedBottom, handleSelectBottom, 'bottom')}
-      </div>
-
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold">Dresses</h3>
-          <Button size="sm" variant="outline" onClick={() => dressInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button>
-        </div>
-        {renderWardrobeItems(dresses, activeModel.selectedDress, handleSelectDress, 'dress')}
-      </div>
-
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold">Shoes (Optional)</h3>
-          <Button size="sm" variant="outline" onClick={() => shoeInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button>
-        </div>
-        {renderWardrobeItems(shoes, activeModel.selectedShoe, handleSelectShoe, 'shoe')}
-      </div>
+      {renderContent()}
 
       <Button
         size="lg"

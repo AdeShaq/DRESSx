@@ -58,7 +58,7 @@ export const SceneStyleSection: React.FC<SceneStyleSectionProps> = ({
 
       <div className="space-y-2">
         <Label className={cn("text-lg", isFramingDisabled && "text-muted-foreground/80")}>Framing</Label>
-        <RadioGroup value={framing} onValueChange={(v: Framing) => !isFramingDisabled && setFraming(v)} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <RadioGroup value={framing} onValueChange={(v: Framing) => !isFramingDisabled && setFraming(v)} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <Label htmlFor="f1" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all", framing === 'full-body' && "border-primary", isFramingDisabled && "text-muted-foreground/50")}>
             <RadioGroupItem value="full-body" id="f1" className="sr-only" disabled={isFramingDisabled} />
             Full Body
@@ -74,6 +74,26 @@ export const SceneStyleSection: React.FC<SceneStyleSectionProps> = ({
           <Label htmlFor="f3" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all", framing === 'portrait' && "border-primary", isFramingDisabled && "text-muted-foreground/50")}>
             <RadioGroupItem value="portrait" id="f3" className="sr-only" disabled={isFramingDisabled} />
             Portrait
+          </Label>
+          <Label htmlFor="f-lh" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all", framing === 'left hand' && "border-primary", isFramingDisabled && "text-muted-foreground/50")}>
+            <RadioGroupItem value="left hand" id="f-lh" className="sr-only" disabled={isFramingDisabled} />
+            Left Hand
+          </Label>
+          <Label htmlFor="f-rh" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all", framing === 'right hand' && "border-primary", isFramingDisabled && "text-muted-foreground/50")}>
+            <RadioGroupItem value="right hand" id="f-rh" className="sr-only" disabled={isFramingDisabled} />
+            Right Hand
+          </Label>
+          <Label htmlFor="f-ll" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all", framing === 'left leg' && "border-primary", isFramingDisabled && "text-muted-foreground/50")}>
+            <RadioGroupItem value="left leg" id="f-ll" className="sr-only" disabled={isFramingDisabled} />
+            Left Leg
+          </Label>
+          <Label htmlFor="f-rl" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all", framing === 'right leg' && "border-primary", isFramingDisabled && "text-muted-foreground/50")}>
+            <RadioGroupItem value="right leg" id="f-rl" className="sr-only" disabled={isFramingDisabled} />
+            Right Leg
+          </Label>
+          <Label htmlFor="f-neck" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all", framing === 'neck' && "border-primary", isFramingDisabled && "text-muted-foreground/50")}>
+            <RadioGroupItem value="neck" id="f-neck" className="sr-only" disabled={isFramingDisabled} />
+            Neck
           </Label>
         </RadioGroup>
       </div>

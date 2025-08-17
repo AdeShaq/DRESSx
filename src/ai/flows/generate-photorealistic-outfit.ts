@@ -11,6 +11,35 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 
+const AccessoryConfigurationSchema = z.object({
+  wristL: z.string().optional(),
+  wristR: z.string().optional(),
+  handL: z.string().optional(),
+  handR: z.string().optional(),
+  fingerL_thumb: z.string().optional(),
+  fingerL_index: z.string().optional(),
+  fingerL_middle: z.string().optional(),
+  fingerL_ring: z.string().optional(),
+  fingerL_pinky: z.string().optional(),
+  fingerR_thumb: z.string().optional(),
+  fingerR_index: z.string().optional(),
+  fingerR_middle: z.string().optional(),
+  fingerR_ring: z.string().optional(),
+  fingerR_pinky: z.string().optional(),
+  ankleL: z.string().optional(),
+  ankleR: z.string().optional(),
+  feetL: z.string().optional(),
+  feetR: z.string().optional(),
+  neck: z.string().optional(),
+  eyeColor: z.string().optional(),
+  glasses: z.string().optional(),
+  nose: z.string().optional(),
+  hair: z.string().optional(),
+  earL: z.string().optional(),
+  earR: z.string().optional(),
+  headset: z.string().optional(),
+}).describe("A mapping of accessory slots to their data URIs.");
+
 const ModelConfigurationSchema = z.object({
   race: z
     .enum(['None', 'Black American', 'Black', 'Asian', 'Indian', 'White'])
@@ -51,6 +80,7 @@ const ModelConfigurationSchema = z.object({
     .describe(
       "A photo of a person in a desired pose for this specific model, as a data URI."
     ),
+  accessories: AccessoryConfigurationSchema.optional(),
 });
 
 const GeneratePhotorealisticOutfitInputSchema = z.object({
@@ -79,7 +109,7 @@ const GeneratePhotorealisticOutfitInputSchema = z.object({
     ])
     .describe('The camera angle for the generated image.'),
   framing: z
-    .enum(['full-body', 'half-body', 'portrait'])
+    .enum(['full-body', 'Top', 'Bottom', 'portrait', 'left hand', 'right hand', 'left leg', 'right leg', 'neck'])
     .describe('The framing of the generated image.'),
   background: z
     .enum([
@@ -121,6 +151,24 @@ export type GeneratePhotorealisticOutfitOutput = z.infer<
   typeof GeneratePhotorealisticOutfitOutputSchema
 >;
 
+function addAccessoriesToPrompt(model: z.infer<typeof ModelConfigurationSchema>, modelNum: number | null, promptParts: any[], promptText: string) {
+    if (!model.accessories) return { promptParts, promptText };
+
+    let accessoryText = "\n- **Accessories:** The model is wearing the following accessories. Place them accurately on the corresponding body parts.";
+    const modelPrefix = modelNum ? `_MODEL_${modelNum}` : '';
+
+    for (const [slot, dataUri] of Object.entries(model.accessories)) {
+        if (dataUri) {
+            const accessoryName = `${slot.replace(/L$/, " Left").replace(/R$/, " Right").replace(/_/g, " ")}`.toUpperCase();
+            promptParts.push({text: `\nACCESSORY${modelPrefix} (${accessoryName}):`});
+            promptParts.push({media: {url: dataUri}});
+            accessoryText += `\n  - A ${accessoryName} from the corresponding ACCESSORY image.`;
+        }
+    }
+
+    return { promptParts, promptText: promptText + accessoryText };
+}
+
 export async function generatePhotorealisticOutfit(
   input: GeneratePhotorealisticOutfitInput
 ): Promise<GeneratePhotorealisticOutfitOutput> {
@@ -139,7 +187,7 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
       throw new Error('Generation requires either a top or a dress for the first model.');
     }
 
-    const promptParts: (
+    let promptParts: (
       | {text: string}
       | {media: {url: string; "data-ai-hint"?: string}}
     )[] = [];
@@ -154,8 +202,14 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
 
     const framingMap = {
       'full-body': 'a full-body photograph, capturing the subject from head to toe',
-      'half-body': 'a waist-up, half-body photograph. The framing must crop the image at the model\'s waist, clearly showing the upper body and clothing',
+      'Top': 'a waist-up, half-body photograph. The framing must crop the image at the model\'s waist, clearly showing the upper body and clothing',
+      'Bottom': 'a photograph focused on the lower body, from the waist down to the feet, to clearly showcase the bottom clothing and shoes.',
       'portrait': 'a head-and-shoulders portrait, focusing on the face and upper torso',
+      'left hand': 'a close-up, detailed photograph of just the left hand and wrist area.',
+      'right hand': 'a close-up, detailed photograph of just the right hand and wrist area.',
+      'left leg': 'a close-up, detailed photograph of just the left leg, from the ankle to the foot.',
+      'right leg': 'a close-up, detailed photograph of just the right leg, from the ankle to the foot.',
+      'neck': 'a close-up, detailed photograph of the neck and upper chest area.',
     };
     const framingInstruction = framingMap[input.framing];
 
@@ -225,6 +279,9 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
         if (model.poseReferenceDataUri) {
             customModePrompt += "\n- **Pose Matching:** The person's pose must precisely match the pose shown in the POSE_REFERENCE image. Replicate the posture and limb positions exactly.";
         }
+      const accessoryResult = addAccessoriesToPrompt(model, null, promptParts, customModePrompt);
+      promptParts = accessoryResult.promptParts;
+      customModePrompt = accessoryResult.promptText;
       promptText += customModePrompt;
       promptParts.push({text: promptText});
       // Add pose reference at the end, after text.
@@ -245,6 +302,9 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
             if (model.poseReferenceDataUri) {
                 promptText += `\n- **Pose:** The pose for Model ${modelNum} must be an exact replica of the pose in the POSE_MODEL_${modelNum} image. This is a critical directive.`;
             }
+            const accessoryResult = addAccessoriesToPrompt(model, modelNum, promptParts, "");
+            promptParts = accessoryResult.promptParts;
+            promptText += accessoryResult.promptText;
         });
 
         if(input.models.length > 1) {

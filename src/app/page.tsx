@@ -82,6 +82,7 @@ const defaultModelConfig = (): ModelConfig => ({
   selectedDress: null,
   selectedShoe: null,
   posePhoto: null,
+  accessories: {},
 });
 
 export default function DressXPage() {
@@ -106,6 +107,18 @@ export default function DressXPage() {
   const [bottoms, setBottoms] = React.useState<ClothingItem[]>([]);
   const [dresses, setDresses] = React.useState<ClothingItem[]>([]);
   const [shoes, setShoes] = React.useState<ClothingItem[]>([]);
+  const [wristItems, setWristItems] = React.useState<ClothingItem[]>([]);
+  const [handItems, setHandItems] = React.useState<ClothingItem[]>([]);
+  const [fingerItems, setFingerItems] = React.useState<ClothingItem[]>([]);
+  const [ankleItems, setAnkleItems] = React.useState<ClothingItem[]>([]);
+  const [feetItems, setFeetItems] = React.useState<ClothingItem[]>([]);
+  const [neckItems, setNeckItems] = React.useState<ClothingItem[]>([]);
+  const [eyeColorItems, setEyeColorItems] = React.useState<ClothingItem[]>([]);
+  const [glassesItems, setGlassesItems] = React.useState<ClothingItem[]>([]);
+  const [noseItems, setNoseItems] = React.useState<ClothingItem[]>([]);
+  const [hairItems, setHairItems] = React.useState<ClothingItem[]>([]);
+  const [earItems, setEarItems] = React.useState<ClothingItem[]>([]);
+  const [headsetItems, setHeadsetItems] = React.useState<ClothingItem[]>([]);
   
   const [theme, setTheme] = React.useState<Theme>('dark');
 
@@ -203,6 +216,18 @@ export default function DressXPage() {
         setBottoms(savedState.bottoms ?? []);
         setDresses(savedState.dresses ?? []);
         setShoes(savedState.shoes ?? []);
+        setWristItems(savedState.wristItems ?? []);
+        setHandItems(savedState.handItems ?? []);
+        setFingerItems(savedState.fingerItems ?? []);
+        setAnkleItems(savedState.ankleItems ?? []);
+        setFeetItems(savedState.feetItems ?? []);
+        setNeckItems(savedState.neckItems ?? []);
+        setEyeColorItems(savedState.eyeColorItems ?? []);
+        setGlassesItems(savedState.glassesItems ?? []);
+        setNoseItems(savedState.noseItems ?? []);
+        setHairItems(savedState.hairItems ?? []);
+        setEarItems(savedState.earItems ?? []);
+        setHeadsetItems(savedState.headsetItems ?? []);
         
         // Ensure active tab is valid
         if (savedState.models && savedState.models.length > 0) {
@@ -241,6 +266,18 @@ export default function DressXPage() {
       bottoms,
       dresses,
       shoes,
+      wristItems,
+      handItems,
+      fingerItems,
+      ankleItems,
+      feetItems,
+      neckItems,
+      eyeColorItems,
+      glassesItems,
+      noseItems,
+      hairItems,
+      earItems,
+      headsetItems,
       savedAt: new Date().getTime(),
     };
 
@@ -256,7 +293,9 @@ export default function DressXPage() {
     }
   }, [
     generationMode, userPhoto, models, view, viewAngle, framing, background, effect,
-    tops, bottoms, dresses, shoes, pageStatus, toast
+    tops, bottoms, dresses, shoes, pageStatus, toast,
+    wristItems, handItems, fingerItems, ankleItems, feetItems, neckItems,
+    eyeColorItems, glassesItems, noseItems, hairItems, earItems, headsetItems
   ]);
   
   // Effect to clear user photo if custom photo is toggled off
@@ -288,6 +327,18 @@ export default function DressXPage() {
     setBottoms([]);
     setDresses([]);
     setShoes([]);
+    setWristItems([]);
+    setHandItems([]);
+    setFingerItems([]);
+    setAnkleItems([]);
+    setFeetItems([]);
+    setNeckItems([]);
+    setEyeColorItems([]);
+    setGlassesItems([]);
+    setNoseItems([]);
+    setHairItems([]);
+    setEarItems([]);
+    setHeadsetItems([]);
     
     try {
         localStorage.removeItem(WORKSPACE_STATE_KEY);
@@ -391,6 +442,12 @@ export default function DressXPage() {
         }
     }
 
+    const allAccessoryItems = [
+      ...wristItems, ...handItems, ...fingerItems, ...ankleItems, ...feetItems,
+      ...neckItems, ...eyeColorItems, ...glassesItems, ...noseItems, ...hairItems,
+      ...earItems, ...headsetItems
+    ];
+
     const generationInput = {
       generationMode,
       userPhotoDataUri: generationMode === 'custom' ? userPhoto?.dataUri : undefined,
@@ -399,6 +456,19 @@ export default function DressXPage() {
         const bottomItem = bottoms.find(b => b.id === model.selectedBottom);
         const dressItem = dresses.find(d => d.id === model.selectedDress);
         const shoeItem = shoes.find(s => s.id === model.selectedShoe);
+
+        const accessories: { [key: string]: string | undefined } = {};
+        if (model.accessories) {
+            for (const [slot, itemId] of Object.entries(model.accessories)) {
+                if (itemId) {
+                    const item = allAccessoryItems.find(i => i.id === itemId);
+                    if (item) {
+                        accessories[slot] = item.dataUri;
+                    }
+                }
+            }
+        }
+
         return {
           race: model.race,
           gender: model.gender,
@@ -408,6 +478,7 @@ export default function DressXPage() {
           dressDataUri: dressItem?.dataUri,
           shoeDataUri: shoeItem?.dataUri,
           poseReferenceDataUri: model.posePhoto?.dataUri,
+          accessories: accessories,
         }
       }),
       view,
@@ -694,6 +765,7 @@ export default function DressXPage() {
           {currentSection === 'wardrobe' && (
             <motion.div key="wardrobe" variants={sectionVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-2xl">
               <WardrobeSection
+                framing={framing}
                 models={models}
                 activeModel={activeModel}
                 tops={tops}

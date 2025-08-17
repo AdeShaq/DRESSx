@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 import { Button } from '@/components/ui/button';
-import { ModelConfig, ClothingItem, Section, Framing } from '@/lib/types';
+import { ModelConfig, ClothingItem, Section, Framing, AccessorySlot } from '@/lib/types';
 import { ClothingEditor } from '@/components/editors/ClothingEditor';
 import { HandEditor } from '@/components/editors/HandEditor';
 import { LegEditor } from '@/components/editors/LegEditor';
@@ -18,20 +18,50 @@ interface WardrobeSectionProps {
   bottoms: ClothingItem[];
   dresses: ClothingItem[];
   shoes: ClothingItem[];
+  wristItems: ClothingItem[];
+  handItems: ClothingItem[];
+  fingerItems: ClothingItem[];
+  ankleItems: ClothingItem[];
+  feetItems: ClothingItem[];
+  neckItems: ClothingItem[];
+  eyeColorItems: ClothingItem[];
+  glassesItems: ClothingItem[];
+  noseItems: ClothingItem[];
+  hairItems: ClothingItem[];
+  earItems: ClothingItem[];
+  headsetItems: ClothingItem[];
   handleSelectTop: (id: string, modelId: string) => void;
   handleSelectBottom: (id: string, modelId: string) => void;
   handleSelectDress: (id: string, modelId: string) => void;
   handleSelectShoe: (id: string, modelId: string) => void;
+  handleSelectAccessory: (modelId: string, slot: AccessorySlot, itemId: string) => void;
   topInputRef: React.RefObject<HTMLInputElement>;
   bottomInputRef: React.RefObject<HTMLInputElement>;
   dressInputRef: React.RefObject<HTMLInputElement>;
   shoeInputRef: React.RefObject<HTMLInputElement>;
+  wristInputRef: React.RefObject<HTMLInputElement>;
+  handInputRef: React.RefObject<HTMLInputElement>;
+  fingerInputRef: React.RefObject<HTMLInputElement>;
+  ankleInputRef: React.RefObject<HTMLInputElement>;
+  feetInputRef: React.RefObject<HTMLInputElement>;
+  neckInputRef: React.RefObject<HTMLInputElement>;
+  eyeColorInputRef: React.RefObject<HTMLInputElement>;
+  glassesInputRef: React.RefObject<HTMLInputElement>;
+  noseInputRef: React.RefObject<HTMLInputElement>;
+  hairInputRef: React.RefObject<HTMLInputElement>;
+  earInputRef: React.RefObject<HTMLInputElement>;
+  headsetInputRef: React.RefObject<HTMLInputElement>;
   setCurrentSection: (section: Section) => void;
   renderWardrobeItems: (
     items: ClothingItem[],
     selectedId: string | null,
     onSelect: (id: string, modelId: string) => void,
     type: 'top' | 'bottom' | 'dress' | 'shoe'
+  ) => React.ReactNode;
+  renderAccessoryItems: (
+    items: ClothingItem[],
+    slot: AccessorySlot,
+    onSelect: (modelId: string, slot: AccessorySlot, itemId: string) => void,
   ) => React.ReactNode;
 }
 
@@ -47,14 +77,14 @@ export const WardrobeSection: React.FC<WardrobeSectionProps> = (props) => {
     switch (framing) {
       case 'left hand':
       case 'right hand':
-        return <HandEditor />;
+        return <HandEditor {...props} />;
       case 'left leg':
       case 'right leg':
-        return <LegEditor />;
+        return <LegEditor {...props} />;
       case 'neck':
-        return <NeckEditor />;
+        return <NeckEditor {...props} />;
       case 'portrait':
-        return <PortraitEditor />;
+        return <PortraitEditor {...props} />;
       case 'Top':
       case 'Bottom':
         return <ClothingEditor {...props} />;
@@ -62,10 +92,10 @@ export const WardrobeSection: React.FC<WardrobeSectionProps> = (props) => {
         return (
           <div className="space-y-8">
             <ClothingEditor {...props} />
-            <PortraitEditor />
-            <NeckEditor />
-            <HandEditor />
-            <LegEditor />
+            <PortraitEditor {...props} />
+            <NeckEditor {...props} />
+            <HandEditor {...props} />
+            <LegEditor {...props} />
           </div>
         );
       default:

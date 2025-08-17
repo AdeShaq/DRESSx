@@ -63,7 +63,8 @@ import {
     ViewAngle,
     Theme,
     ModelConfig,
-    WorkspaceState
+    WorkspaceState,
+    AccessorySlot
 } from '@/lib/types';
 
 
@@ -131,6 +132,18 @@ export default function DressXPage() {
   const bottomInputRef = React.useRef<HTMLInputElement>(null);
   const dressInputRef = React.useRef<HTMLInputElement>(null);
   const shoeInputRef = React.useRef<HTMLInputElement>(null);
+  const wristInputRef = React.useRef<HTMLInputElement>(null);
+  const handInputRef = React.useRef<HTMLInputElement>(null);
+  const fingerInputRef = React.useRef<HTMLInputElement>(null);
+  const ankleInputRef = React.useRef<HTMLInputElement>(null);
+  const feetInputRef = React.useRef<HTMLInputElement>(null);
+  const neckInputRef = React.useRef<HTMLInputElement>(null);
+  const eyeColorInputRef = React.useRef<HTMLInputElement>(null);
+  const glassesInputRef = React.useRef<HTMLInputElement>(null);
+  const noseInputRef = React.useRef<HTMLInputElement>(null);
+  const hairInputRef = React.useRef<HTMLInputElement>(null);
+  const earInputRef = React.useRef<HTMLInputElement>(null);
+  const headsetInputRef = React.useRef<HTMLInputElement>(null);
   
   // Theme management
   React.useEffect(() => {
@@ -580,6 +593,63 @@ export default function DressXPage() {
     updateModelConfig(modelId, { selectedShoe: id });
   }
 
+  const renderAccessoryItems = (
+    items: ClothingItem[],
+    slot: AccessorySlot,
+    onSelect: (modelId: string, slot: AccessorySlot, itemId: string) => void,
+  ) => (
+    <div className="grid grid-cols-3 gap-2">
+      {items.map(item => (
+        <motion.div key={item.id} className="relative group" layout>
+          <button
+            onClick={() => onSelect(activeModel.id, slot, item.id)}
+            className={cn(
+              'aspect-square w-full rounded-lg overflow-hidden border-2 transition-all',
+              activeModel.accessories[slot] === item.id
+                ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-background'
+                : 'border-transparent hover:border-primary/50'
+            )}
+          >
+            <Image
+              src={item.dataUri}
+              alt="Accessory item"
+              width={100}
+              height={100}
+              className="object-cover w-full h-full"
+            />
+          </button>
+          <Button
+            size="icon"
+            variant="destructive"
+            className="absolute -top-2 -right-2 h-6 w-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+            onClick={(e) => { e.stopPropagation(); /* TODO: removeItem for accessories */ }}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </motion.div>
+      ))}
+    </div>
+  );
+
+  const handleSelectAccessory = (modelId: string, slot: AccessorySlot, itemId: string) => {
+    setModels(currentModels =>
+      currentModels.map(m => {
+        if (m.id === modelId) {
+          const newAccessories = { ...m.accessories };
+
+          if (newAccessories[slot] === itemId) {
+            delete newAccessories[slot];
+          } else {
+            newAccessories[slot] = itemId;
+          }
+
+          return { ...m, accessories: newAccessories };
+        }
+        return m;
+      })
+    );
+  };
+
   const isReadyToGenerate =
     models.length > 0 &&
     ((generationMode === 'custom' && userPhoto) || (generationMode === 'stock' && models.every(m => m.race !== 'None')))
@@ -636,6 +706,18 @@ export default function DressXPage() {
       <input type="file" ref={bottomInputRef} onChange={handleFileUpload(setBottoms, true)} accept="image/*" className="hidden" multiple />
       <input type="file" ref={dressInputRef} onChange={handleFileUpload(setDresses, true)} accept="image/*" className="hidden" multiple />
       <input type="file" ref={shoeInputRef} onChange={handleFileUpload(setShoes, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={wristInputRef} onChange={handleFileUpload(setWristItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={handInputRef} onChange={handleFileUpload(setHandItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={fingerInputRef} onChange={handleFileUpload(setFingerItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={ankleInputRef} onChange={handleFileUpload(setAnkleItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={feetInputRef} onChange={handleFileUpload(setFeetItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={neckInputRef} onChange={handleFileUpload(setNeckItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={eyeColorInputRef} onChange={handleFileUpload(setEyeColorItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={glassesInputRef} onChange={handleFileUpload(setGlassesItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={noseInputRef} onChange={handleFileUpload(setNoseItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={hairInputRef} onChange={handleFileUpload(setHairItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={earInputRef} onChange={handleFileUpload(setEarItems, true)} accept="image/*" className="hidden" multiple />
+      <input type="file" ref={headsetInputRef} onChange={handleFileUpload(setHeadsetItems, true)} accept="image/*" className="hidden" multiple />
 
       <aside className="w-full md:w-96 bg-card/60 border-r flex flex-col">
         <div className="sticky top-0 z-10 p-4 border-b bg-card/80 backdrop-blur-sm">
@@ -772,16 +854,42 @@ export default function DressXPage() {
                 bottoms={bottoms}
                 dresses={dresses}
                 shoes={shoes}
+                wristItems={wristItems}
+                handItems={handItems}
+                fingerItems={fingerItems}
+                ankleItems={ankleItems}
+                feetItems={feetItems}
+                neckItems={neckItems}
+                eyeColorItems={eyeColorItems}
+                glassesItems={glassesItems}
+                noseItems={noseItems}
+                hairItems={hairItems}
+                earItems={earItems}
+                headsetItems={headsetItems}
                 handleSelectTop={handleSelectTop}
                 handleSelectBottom={handleSelectBottom}
                 handleSelectDress={handleSelectDress}
                 handleSelectShoe={handleSelectShoe}
+                handleSelectAccessory={handleSelectAccessory}
                 topInputRef={topInputRef}
                 bottomInputRef={bottomInputRef}
                 dressInputRef={dressInputRef}
                 shoeInputRef={shoeInputRef}
+                wristInputRef={wristInputRef}
+                handInputRef={handInputRef}
+                fingerInputRef={fingerInputRef}
+                ankleInputRef={ankleInputRef}
+                feetInputRef={feetInputRef}
+                neckInputRef={neckInputRef}
+                eyeColorInputRef={eyeColorInputRef}
+                glassesInputRef={glassesInputRef}
+                noseInputRef={noseInputRef}
+                hairInputRef={hairInputRef}
+                earInputRef={earInputRef}
+                headsetInputRef={headsetInputRef}
                 setCurrentSection={setCurrentSection}
                 renderWardrobeItems={renderWardrobeItems}
+                renderAccessoryItems={renderAccessoryItems}
               />
             </motion.div>
           )}

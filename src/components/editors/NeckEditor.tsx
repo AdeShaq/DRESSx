@@ -1,11 +1,34 @@
 import * as React from 'react';
+import { Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ClothingItem, ModelConfig, AccessorySlot } from '@/lib/types';
 
-export const NeckEditor = () => {
+interface NeckEditorProps {
+  activeModel: ModelConfig;
+  neckItems: ClothingItem[];
+  neckInputRef: React.RefObject<HTMLInputElement>;
+  handleSelectAccessory: (modelId: string, slot: AccessorySlot, itemId: string) => void;
+  renderAccessoryItems: (
+    items: ClothingItem[],
+    slot: AccessorySlot,
+    onSelect: (modelId: string, slot: AccessorySlot, itemId: string) => void,
+  ) => React.ReactNode;
+}
+
+export const NeckEditor: React.FC<NeckEditorProps> = ({
+  neckItems,
+  neckInputRef,
+  handleSelectAccessory,
+  renderAccessoryItems,
+}) => {
   return (
-    <div>
-      <h3 className="text-xl font-semibold">Neck Accessories</h3>
-      <p className="text-muted-foreground">Necklaces, etc.</p>
-      {/* TODO: Implement neck editor UI */}
+    <div className="space-y-4 p-2 border rounded-lg">
+      <h3 className="text-lg font-semibold text-center">Neck Accessories</h3>
+
+      <div className="space-y-2">
+        <div className="flex justify-between items-center"><h4 className="text-md font-medium">Necklaces, etc.</h4><Button size="sm" variant="outline" onClick={() => neckInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
+        {renderAccessoryItems(neckItems, 'neck', handleSelectAccessory)}
+      </div>
     </div>
   );
 };

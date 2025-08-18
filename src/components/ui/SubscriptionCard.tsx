@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Check } from 'lucide-react';
@@ -11,6 +12,7 @@ interface SubscriptionCardProps {
   benefits: string;
   features: string[];
   isRecommended?: boolean;
+  isCurrentPlan?: boolean;
 }
 
 export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
@@ -20,11 +22,15 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
   benefits,
   features,
   isRecommended = false,
+  isCurrentPlan = false,
 }) => {
   return (
-    <Card className={cn("flex flex-col", isRecommended && "border-primary ring-2 ring-primary")}>
+    <Card className={cn("flex flex-col", isRecommended && "border-primary ring-2 ring-primary", isCurrentPlan && "border-muted-foreground")}>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <div className="flex justify-between items-center">
+          <CardTitle>{title}</CardTitle>
+          {isCurrentPlan && <Badge variant="secondary">Current Plan</Badge>}
+        </div>
         <div className="flex items-baseline gap-2">
           {discountedPrice ? (
             <>
@@ -34,6 +40,7 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
           ) : (
             <span className="text-4xl font-bold">{price}</span>
           )}
+          {price !== 'Free' && <span className="text-muted-foreground">/ month</span>}
         </div>
         <CardDescription>{benefits}</CardDescription>
       </CardHeader>
@@ -48,7 +55,9 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
         </ul>
       </CardContent>
       <CardFooter>
-        <Button className="w-full">{price === 'Free' ? 'Get Started' : 'Choose Plan'}</Button>
+        <Button className="w-full" disabled={isCurrentPlan}>
+          {isCurrentPlan ? 'Your Current Plan' : (price === 'Free' ? 'Get Started' : 'Choose Plan')}
+        </Button>
       </CardFooter>
     </Card>
   );

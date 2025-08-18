@@ -14,11 +14,12 @@ const tiers = [
             "High-Res Downloads",
             "Fast Generation (<60s)",
         ],
+        isCurrentPlan: true,
     },
     {
         title: "Tier 1 (Small Seller Boost)",
-        price: "#5000",
-        discountedPrice: "#3000",
+        price: "₦5000",
+        discountedPrice: "₦3000",
         benefits: "Create Versatile Marketing Images. 4 AI Previews/Week.",
         features: [
             "Full Body Models",
@@ -31,8 +32,8 @@ const tiers = [
     },
     {
         title: "Tier 2 (Growing Store Pro)",
-        price: "#11000",
-        discountedPrice: "#8000",
+        price: "₦11000",
+        discountedPrice: "₦8000",
         benefits: "Detailed Product Shots & Personalised Previews. 6 AI Previews/Week.",
         features: [
             "Unlimited Image Uploads",
@@ -44,8 +45,8 @@ const tiers = [
     },
     {
         title: "Tier 3 (High-End Brand Elite)",
-        price: "#15000",
-        discountedPrice: "#11000",
+        price: "₦15000",
+        discountedPrice: "₦11000",
         benefits: "Immersive 3D & Video Product Experiences. 10 AI Previews/Week.",
         features: [
             "3D Rotatable Models",

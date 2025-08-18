@@ -28,6 +28,7 @@ import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { useSubscription } from '@/hooks/use-subscription';
 import { cn, resizeImage } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -89,6 +90,7 @@ const defaultModelConfig = (): ModelConfig => ({
 export default function DressXPage() {
   const { toast } = useToast();
   const router = useRouter();
+  const { tier } = useSubscription();
 
   const { generationsLeft, resetsAt, error: generationCountError } = useGenerationCount();
   
@@ -819,6 +821,7 @@ export default function DressXPage() {
           {currentSection === 'models' && (
             <motion.div key="models" variants={sectionVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-2xl">
               <ModelSection
+                tier={tier}
                 generationMode={generationMode}
                 setGenerationMode={setGenerationMode}
                 userPhoto={userPhoto}
@@ -838,6 +841,7 @@ export default function DressXPage() {
           {currentSection === 'scene' && (
             <motion.div key="scene" variants={sectionVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-2xl">
               <SceneStyleSection
+                tier={tier}
                 view={view}
                 setView={setView}
                 viewAngle={viewAngle}
@@ -856,6 +860,7 @@ export default function DressXPage() {
           {currentSection === 'wardrobe' && (
             <motion.div key="wardrobe" variants={sectionVariants} initial="hidden" animate="visible" exit="exit" className="w-full max-w-2xl">
               <WardrobeSection
+                tier={tier}
                 framing={framing}
                 models={models}
                 activeModel={activeModel}

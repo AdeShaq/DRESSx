@@ -41,7 +41,12 @@ export default function SignInPage() {
       if (values.email === storedCredentials.email && values.password === storedCredentials.password) {
         sessionStorage.setItem('isLoggedIn', 'true');
         toast({ title: 'Login Successful!', description: 'Welcome back!' });
-        router.push('/');
+
+        if (storedCredentials.hasCreatedProfile) {
+          router.push('/');
+        } else {
+          router.push('/create-account');
+        }
       } else {
         toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid email or password.' });
       }

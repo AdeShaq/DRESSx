@@ -30,7 +30,12 @@ export default function SignUpPage() {
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     try {
-      localStorage.setItem('user_credentials', JSON.stringify(values));
+      const userData = {
+        ...values,
+        tier: 'free',
+        hasCreatedProfile: false,
+      };
+      localStorage.setItem('user_credentials', JSON.stringify(userData));
       toast({
         title: 'Signup Successful!',
         description: 'You can now log in with your new credentials.',

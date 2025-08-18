@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 
 import { Button } from '@/components/ui/button';
 import { ModelConfig, ClothingItem, Section, Framing, AccessorySlot } from '@/lib/types';
+import { SubscriptionTier } from '@/hooks/use-subscription';
 import { ClothingEditor } from '@/components/editors/ClothingEditor';
 import { HandEditor } from '@/components/editors/HandEditor';
 import { LegEditor } from '@/components/editors/LegEditor';
@@ -11,6 +12,7 @@ import { NeckEditor } from '@/components/editors/NeckEditor';
 import { PortraitEditor } from '@/components/editors/PortraitEditor';
 
 interface WardrobeSectionProps {
+  tier: SubscriptionTier;
   framing: Framing;
   models: ModelConfig[];
   activeModel: ModelConfig;

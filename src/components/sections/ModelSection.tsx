@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { ClothingItem, GenerationMode, Race, BodyType, ModelConfig, Section } from '@/lib/types';
+import { CrownIcon } from '@/components/ui/CrownIcon';
 
 interface ModelSectionProps {
   generationMode: GenerationMode;
@@ -62,7 +63,7 @@ export const ModelSection: React.FC<ModelSectionProps> = ({
           <Label htmlFor="mode-custom" className={cn("flex flex-col items-center justify-center rounded-lg border-2 border-muted bg-popover p-6 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all", generationMode === 'custom' && "border-primary shadow-lg")}>
             <RadioGroupItem value="custom" id="mode-custom" className="sr-only" />
             <Camera className="mb-3 h-8 w-8" />
-            <span className="font-semibold">Custom Photo</span>
+            <span className="font-semibold flex items-center">Custom Photo <CrownIcon /></span>
           </Label>
         </RadioGroup>
       </div>
@@ -88,7 +89,7 @@ export const ModelSection: React.FC<ModelSectionProps> = ({
 
       {generationMode === 'stock' && (
         <div className="space-y-2">
-          <Label className="text-lg">Number of Models</Label>
+          <Label className="text-lg flex items-center">Number of Models <CrownIcon /></Label>
           <Select value={String(models.length)} onValueChange={(value) => updateModelCount(Number(value))}>
             <SelectTrigger className="py-6 text-base"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -149,7 +150,7 @@ export const ModelSection: React.FC<ModelSectionProps> = ({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Pose Reference (Optional)</Label>
+              <Label className="flex items-center">Pose Reference (Optional) <CrownIcon /></Label>
               {model.posePhoto ? (
                 <div className="relative group w-full aspect-square rounded-lg overflow-hidden">
                   <Image src={model.posePhoto.dataUri} alt="Pose Reference" fill className="object-cover" />

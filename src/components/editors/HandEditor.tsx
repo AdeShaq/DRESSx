@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
 import { ClothingItem, ModelConfig, AccessorySlot } from '@/lib/types';
+import { CrownIcon } from '@/components/ui/CrownIcon';
 
 interface HandEditorProps {
   activeModel: ModelConfig;
@@ -36,7 +37,7 @@ export const HandEditor: React.FC<HandEditorProps> = ({
 
   return (
     <div className="space-y-4 p-2 border rounded-lg">
-      <h3 className="text-lg font-semibold text-center">Hand &amp; Finger Accessories</h3>
+      <h3 className="text-lg font-semibold text-center flex items-center justify-center">Hand &amp; Finger Accessories <CrownIcon /></h3>
 
       <RadioGroup value={handPart} onValueChange={setHandPart} className="grid grid-cols-3 gap-2">
         <Label htmlFor="hp-wrist" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-2 hover:bg-accent hover:text-accent-foreground cursor-pointer text-sm", handPart === 'wrist' && "border-primary")}>

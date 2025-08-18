@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ClothingItem, ModelConfig, AccessorySlot } from '@/lib/types';
+import { CrownIcon } from '@/components/ui/CrownIcon';
 
 interface LegEditorProps {
   activeModel: ModelConfig;
@@ -27,7 +28,7 @@ export const LegEditor: React.FC<LegEditorProps> = ({
 }) => {
   return (
     <div className="space-y-4 p-2 border rounded-lg">
-      <h3 className="text-lg font-semibold text-center">Leg &amp; Feet Accessories</h3>
+      <h3 className="text-lg font-semibold text-center flex items-center justify-center">Leg &amp; Feet Accessories <CrownIcon /></h3>
 
       <div className="space-y-2">
         <div className="flex justify-between items-center"><h4 className="text-md font-medium">Ankle</h4><Button size="sm" variant="outline" onClick={() => ankleInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>

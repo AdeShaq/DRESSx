@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { View, ViewAngle, Framing, Background, Effect, Section } from '@/lib/types';
+import { CrownIcon } from '@/components/ui/CrownIcon';
 
 interface SceneStyleSectionProps {
   view: View;
@@ -57,7 +58,7 @@ export const SceneStyleSection: React.FC<SceneStyleSectionProps> = ({
       </div>
 
       <div className="space-y-2">
-        <Label className={cn("text-lg", isFramingDisabled && "text-muted-foreground/80")}>Framing</Label>
+        <Label className={cn("text-lg flex items-center", isFramingDisabled && "text-muted-foreground/80")}>Framing <CrownIcon /></Label>
         <RadioGroup value={framing} onValueChange={(v: Framing) => !isFramingDisabled && setFraming(v)} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <Label htmlFor="f1" className={cn("flex items-center justify-center rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-all", framing === 'full-body' && "border-primary", isFramingDisabled && "text-muted-foreground/50")}>
             <RadioGroupItem value="full-body" id="f1" className="sr-only" disabled={isFramingDisabled} />
@@ -99,7 +100,7 @@ export const SceneStyleSection: React.FC<SceneStyleSectionProps> = ({
       </div>
 
       <div className="space-y-2">
-        <Label className="text-lg">Background</Label>
+        <Label className="text-lg flex items-center">Background <CrownIcon /></Label>
         <Select value={background} onValueChange={setBackground}>
           <SelectTrigger className="py-6 text-base"><SelectValue placeholder="Select background" /></SelectTrigger>
           <SelectContent>
@@ -117,7 +118,7 @@ export const SceneStyleSection: React.FC<SceneStyleSectionProps> = ({
       </div>
 
       <div className="space-y-2">
-        <Label className="text-lg">Camera Angle</Label>
+        <Label className="text-lg flex items-center">Camera Angle <CrownIcon /></Label>
         <Select value={viewAngle} onValueChange={setViewAngle}>
           <SelectTrigger className="py-6 text-base"><SelectValue placeholder="Select view angle" /></SelectTrigger>
           <SelectContent>
@@ -132,7 +133,7 @@ export const SceneStyleSection: React.FC<SceneStyleSectionProps> = ({
       </div>
 
       <div className="space-y-2">
-        <Label className="text-lg">Effect</Label>
+        <Label className="text-lg flex items-center">Effect <CrownIcon /></Label>
         <Select value={effect} onValueChange={setEffect}>
           <SelectTrigger className="py-6 text-base"><SelectValue placeholder="Select effect" /></SelectTrigger>
           <SelectContent>

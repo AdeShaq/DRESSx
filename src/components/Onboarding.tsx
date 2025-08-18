@@ -94,6 +94,7 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
                 <Button onClick={() => setStep('how')} size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
                   How It Works <ArrowRight className="ml-2" />
                 </Button>
+                <Button onClick={onComplete} variant="ghost" className="w-full">Skip Intro</Button>
               </CardContent>
             </Card>
           </motion.div>
@@ -131,6 +132,7 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
                 <Button onClick={() => setStep('history')} size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
                   Next <ArrowRight className="ml-2" />
                 </Button>
+                <Button onClick={onComplete} variant="ghost" className="w-full">Skip Intro</Button>
               </CardContent>
             </Card>
           </motion.div>
@@ -156,6 +158,7 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
                 <Button onClick={() => setStep('warning')} size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
                   Got It <ArrowRight className="ml-2" />
                 </Button>
+                <Button onClick={onComplete} variant="ghost" className="w-full">Skip Intro</Button>
               </CardContent>
             </Card>
           </motion.div>
@@ -205,15 +208,6 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black p-4">
-      {step !== 'intro' && !introOnly && (
-        <Button
-          onClick={onComplete}
-          variant="ghost"
-          className="absolute top-4 right-4 z-10 text-white hover:bg-white/10 hover:text-white"
-        >
-          Skip
-        </Button>
-      )}
       <AnimatePresence mode="wait">
         {renderStep()}
       </AnimatePresence>

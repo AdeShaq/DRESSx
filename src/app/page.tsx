@@ -174,18 +174,23 @@ export default function DressXPage() {
 
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
-      const isLoggedIn = sessionStorage.getItem('isLoggedIn') === 'true';
       const onboardingComplete = sessionStorage.getItem(ONBOARDING_KEY) === 'true';
-
-      if (onboardingComplete && !isLoggedIn) {
-        router.push('/signup');
-      } else if (onboardingComplete && isLoggedIn) {
+      if (onboardingComplete) {
         setPageStatus('ready');
       } else {
         setPageStatus('onboarding');
       }
     }
-  }, [router]);
+  }, []);
+
+  React.useEffect(() => {
+    if (pageStatus === 'ready') {
+      const isLoggedIn = sessionStorage.getItem('isLoggedIn') === 'true';
+      if (!isLoggedIn) {
+        router.push('/signup');
+      }
+    }
+  }, [pageStatus, router]);
   
   React.useEffect(() => {
     if (viewAngle === "Worm's-Eye View" || viewAngle === 'Overhead Shot') {

@@ -3,6 +3,12 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ClothingItem, ModelConfig, AccessorySlot } from '@/lib/types';
 import { CrownIcon } from '@/components/ui/CrownIcon';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 
 interface LegEditorProps {
   activeModel: ModelConfig;
@@ -27,18 +33,25 @@ export const LegEditor: React.FC<LegEditorProps> = ({
   renderAccessoryItems,
 }) => {
   return (
-    <div className="space-y-4 p-2 border rounded-lg">
-      <h3 className="text-lg font-semibold text-center flex items-center justify-center">Leg &amp; Feet Accessories <CrownIcon /></h3>
-
-      <div className="space-y-2">
-        <div className="flex justify-between items-center"><h4 className="text-md font-medium">Ankle</h4><Button size="sm" variant="outline" onClick={() => ankleInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
-        {renderAccessoryItems(ankleItems, 'ankleL', handleSelectAccessory)}
-      </div>
-
-      <div className="space-y-2">
-        <div className="flex justify-between items-center"><h4 className="text-md font-medium">Feet (Socks, etc.)</h4><Button size="sm" variant="outline" onClick={() => feetInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button></div>
-        {renderAccessoryItems(feetItems, 'feetL', handleSelectAccessory)}
-      </div>
-    </div>
+    <Accordion type="multiple" className="w-full space-y-2">
+        <AccordionItem value="leg-ankle" className="border rounded-lg p-2">
+            <AccordionTrigger className="text-lg font-semibold">Ankle</AccordionTrigger>
+            <AccordionContent className="pt-4">
+                <div className="flex justify-end mb-2">
+                    <Button size="sm" variant="outline" onClick={() => ankleInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add Ankle</Button>
+                </div>
+                {renderAccessoryItems(ankleItems, 'ankleL', handleSelectAccessory)}
+            </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="leg-feet" className="border rounded-lg p-2">
+            <AccordionTrigger className="text-lg font-semibold">Feet (Socks, etc.)</AccordionTrigger>
+            <AccordionContent className="pt-4">
+                <div className="flex justify-end mb-2">
+                    <Button size="sm" variant="outline" onClick={() => feetInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add Feet</Button>
+                </div>
+                {renderAccessoryItems(feetItems, 'feetL', handleSelectAccessory)}
+            </AccordionContent>
+        </AccordionItem>
+    </Accordion>
   );
 };

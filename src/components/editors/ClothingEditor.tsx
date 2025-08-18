@@ -3,6 +3,12 @@ import { Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { ModelConfig, ClothingItem } from '@/lib/types';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 
 interface ClothingEditorProps {
   activeModel: ModelConfig;
@@ -43,38 +49,46 @@ export const ClothingEditor: React.FC<ClothingEditorProps> = ({
   renderWardrobeItems
 }) => {
   return (
-    <div className="space-y-4">
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold">Tops</h3>
-          <Button size="sm" variant="outline" onClick={() => topInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button>
-        </div>
-        {renderWardrobeItems(tops, activeModel.selectedTop, handleSelectTop, 'top')}
-      </div>
+    <Accordion type="multiple" className="w-full space-y-2" defaultValue={['clothing-tops']}>
+      <AccordionItem value="clothing-tops" className="border rounded-lg p-2">
+        <AccordionTrigger className="text-lg font-semibold">Tops</AccordionTrigger>
+        <AccordionContent className="pt-4">
+          <div className="flex justify-end mb-2">
+            <Button size="sm" variant="outline" onClick={() => topInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add Tops</Button>
+          </div>
+          {renderWardrobeItems(tops, activeModel.selectedTop, handleSelectTop, 'top')}
+        </AccordionContent>
+      </AccordionItem>
 
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold">Bottoms</h3>
-          <Button size="sm" variant="outline" onClick={() => bottomInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button>
-        </div>
-        {renderWardrobeItems(bottoms, activeModel.selectedBottom, handleSelectBottom, 'bottom')}
-      </div>
+      <AccordionItem value="clothing-bottoms" className="border rounded-lg p-2">
+        <AccordionTrigger className="text-lg font-semibold">Bottoms</AccordionTrigger>
+        <AccordionContent className="pt-4">
+          <div className="flex justify-end mb-2">
+            <Button size="sm" variant="outline" onClick={() => bottomInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add Bottoms</Button>
+          </div>
+          {renderWardrobeItems(bottoms, activeModel.selectedBottom, handleSelectBottom, 'bottom')}
+        </AccordionContent>
+      </AccordionItem>
 
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold">Dresses</h3>
-          <Button size="sm" variant="outline" onClick={() => dressInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button>
-        </div>
-        {renderWardrobeItems(dresses, activeModel.selectedDress, handleSelectDress, 'dress')}
-      </div>
+      <AccordionItem value="clothing-dresses" className="border rounded-lg p-2">
+        <AccordionTrigger className="text-lg font-semibold">Dresses</AccordionTrigger>
+        <AccordionContent className="pt-4">
+          <div className="flex justify-end mb-2">
+            <Button size="sm" variant="outline" onClick={() => dressInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add Dresses</Button>
+          </div>
+          {renderWardrobeItems(dresses, activeModel.selectedDress, handleSelectDress, 'dress')}
+        </AccordionContent>
+      </AccordionItem>
 
-      <div className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold">Shoes (Optional)</h3>
-          <Button size="sm" variant="outline" onClick={() => shoeInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add</Button>
-        </div>
-        {renderWardrobeItems(shoes, activeModel.selectedShoe, handleSelectShoe, 'shoe')}
-      </div>
-    </div>
+      <AccordionItem value="clothing-shoes" className="border rounded-lg p-2">
+        <AccordionTrigger className="text-lg font-semibold">Shoes (Optional)</AccordionTrigger>
+        <AccordionContent className="pt-4">
+          <div className="flex justify-end mb-2">
+            <Button size="sm" variant="outline" onClick={() => shoeInputRef.current?.click()}><Plus className="h-4 w-4 mr-2" />Add Shoes</Button>
+          </div>
+          {renderWardrobeItems(shoes, activeModel.selectedShoe, handleSelectShoe, 'shoe')}
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 };

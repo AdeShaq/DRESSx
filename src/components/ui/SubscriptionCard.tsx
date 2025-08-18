@@ -13,6 +13,7 @@ interface SubscriptionCardProps {
   features: string[];
   isRecommended?: boolean;
   isCurrentPlan?: boolean;
+  onChoosePlan: () => void;
 }
 
 export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
@@ -23,6 +24,7 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
   features,
   isRecommended = false,
   isCurrentPlan = false,
+  onChoosePlan,
 }) => {
   return (
     <Card className={cn("flex flex-col", isRecommended && "border-primary ring-2 ring-primary", isCurrentPlan && "border-muted-foreground")}>
@@ -55,7 +57,7 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
         </ul>
       </CardContent>
       <CardFooter>
-        <Button className="w-full" disabled={isCurrentPlan}>
+        <Button className="w-full" disabled={isCurrentPlan} onClick={onChoosePlan}>
           {isCurrentPlan ? 'Your Current Plan' : (price === 'Free' ? 'Get Started' : 'Choose Plan')}
         </Button>
       </CardFooter>

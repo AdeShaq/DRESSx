@@ -966,14 +966,21 @@ export default function DressXPage() {
                               </div>
                               {selectedAccessories.length > 0 && (
                                 <div className="w-full pt-2 mt-2 border-t">
-                                    <p className="text-sm font-medium mb-2">Accessories</p>
-                                    <div className="flex flex-wrap justify-center gap-2">
-                                        {selectedAccessories.map(item => (
-                                            <div key={item.id} className="h-12 w-12 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                                                <Image src={item.dataUri} alt="Accessory" width={48} height={48} className="rounded-full object-cover h-full w-full" />
-                                            </div>
-                                        ))}
-                                    </div>
+                                  <p className="text-sm font-medium mb-2">Accessories</p>
+                                  <div className="grid grid-cols-3 gap-2">
+                                    {Object.entries(model.accessories).map(([slot, itemId]) => {
+                                      const item = allItems.find(i => i.id === itemId);
+                                      if (!item) return null;
+                                      return (
+                                        <div key={slot} className="flex flex-col items-center text-center">
+                                          <div className="h-16 w-16 rounded-lg border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm p-1">
+                                            <Image src={item.dataUri} alt={slot} width={64} height={64} className="rounded-md object-cover h-full w-full" />
+                                          </div>
+                                          <p className="text-xs font-bold capitalize mt-1">{slot.replace(/L$|R$/, '').replace(/_/g, ' ')}</p>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
                                 </div>
                               )}
                           </div>

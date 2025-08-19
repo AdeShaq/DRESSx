@@ -21,7 +21,8 @@ import {
   Swords,
   FootprintsIcon,
   Sun,
-  Moon
+  Moon,
+  LayoutGrid
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { useRouter } from 'next/navigation';
@@ -760,6 +761,9 @@ export default function DressXPage() {
                     <Skeleton className="h-[28px] w-[90px] rounded-full" />
                   </>
                 )}
+                <Button variant="outline" size="icon" onClick={() => router.push('/gallery')} title="Gallery">
+                  <LayoutGrid className="h-5 w-5" />
+                </Button>
                 <Button variant="outline" size="icon" onClick={() => router.push('/history')} title="History">
                   <History className="h-5 w-5" />
                 </Button>

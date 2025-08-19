@@ -14,6 +14,8 @@ import {
   ZoomOut,
   Loader2,
   AlertTriangle,
+  UploadCloud,
+  Store,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { v4 as uuidv4 } from 'uuid';
@@ -29,6 +31,9 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import type { GeneratePhotorealisticOutfitInput } from '@/ai/flows/generate-photorealistic-outfit';
 import { generateOutfitAction } from '@/app/actions';
+import { db } from '@/lib/firebase';
+import { collection, addDoc } from 'firebase/firestore';
+import { GalleryPost } from '@/lib/types';
 
 const GENERATION_INPUT_KEY = 'dressx_generation_input_v2';
 
@@ -221,6 +226,32 @@ export default function ResultPage() {
     router.push('/');
   };
 
+  const handlePublishToGallery = async () => {
+    if (!generatedOutfit) return;
+    try {
+      const userCredentialsJSON = localStorage.getItem('user_credentials');
+      if (!userCredentialsJSON) {
+        toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to publish.' });
+        return;
+      }
+      const user = JSON.parse(userCredentialsJSON);
+      const newPost: Omit<GalleryPost, 'id'> = {
+        imageUrl: generatedOutfit,
+        creatorId: user.email,
+        creatorName: user.displayName || 'Anonymous',
+        createdAt: Date.now(),
+        likes: 0,
+        likedBy: [],
+        comments: [],
+      };
+      await addDoc(collection(db, "posts"), newPost);
+      toast({ title: 'Success!', description: 'Your creation has been published to the gallery.' });
+    } catch (error) {
+      console.error("Error publishing to gallery:", error);
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not publish to gallery.' });
+    }
+  };
+
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     if (!imageContainerRef.current) return;
@@ -391,6 +422,12 @@ export default function ResultPage() {
                   <Share2 className="mr-2 h-4 w-4" /> Share
                 </Button>
               )}
+              <Button variant="outline" onClick={handlePublishToGallery}>
+                <UploadCloud className="mr-2 h-4 w-4" /> Publish to Gallery
+              </Button>
+              <Button variant="outline" disabled>
+                <Store className="mr-2 h-4 w-4" /> Add to Marketplace
+              </Button>
             </CardFooter>
           </Card>
         );

@@ -72,3 +72,22 @@ export interface WorkspaceState {
   headsetItems: ClothingItem[];
   savedAt: number; // Timestamp
 }
+
+export interface Comment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  text: string;
+  createdAt: number;
+}
+
+export interface GalleryPost {
+  id: string;
+  imageUrl: string;
+  creatorId: string;
+  creatorName: string;
+  createdAt: number;
+  likes: number;
+  likedBy: string[];
+  comments: Comment[];
+}

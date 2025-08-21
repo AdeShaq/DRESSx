@@ -88,12 +88,19 @@ export const WardrobeSection: React.FC<WardrobeSectionProps> = (props) => {
       case 'portrait':
         return <PortraitEditor {...props} />;
       case 'Top':
+        return (
+          <div className="space-y-8">
+            <PortraitEditor {...props} />
+            <NeckEditor {...props} />
+            <ClothingEditor {...props} />
+          </div>
+        );
       case 'Bottom':
-        return <ClothingEditor {...props} />;
+        return <ClothingEditor {...props} framing={framing} />;
       case 'full-body':
         return (
           <div className="space-y-8">
-            <ClothingEditor {...props} />
+            <ClothingEditor {...props} framing={framing} />
             <PortraitEditor {...props} />
             <NeckEditor {...props} />
             <HandEditor {...props} />
@@ -101,7 +108,7 @@ export const WardrobeSection: React.FC<WardrobeSectionProps> = (props) => {
           </div>
         );
       default:
-        return <ClothingEditor {...props} />;
+        return <ClothingEditor {...props} framing={framing} />;
     }
   };
 

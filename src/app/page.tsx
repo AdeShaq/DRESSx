@@ -932,57 +932,106 @@ export default function DressXPage() {
                           ...earItems, ...headsetItems
                       ];
 
-                      const selectedAccessories = Object.values(model.accessories).map(itemId => {
-                          return allItems.find(item => item.id === itemId);
-                      }).filter((item): item is ClothingItem => !!item);
+                      const visibleParts = new Set<string>();
+                        switch (framing) {
+                            case 'Top':
+                                visibleParts.add('top').add('dress').add('head').add('neck');
+                                break;
+                            case 'Bottom':
+                                visibleParts.add('bottom').add('shoe').add('legs');
+                                break;
+                            case 'portrait':
+                                visibleParts.add('head');
+                                break;
+                            case 'neck':
+                                visibleParts.add('neck');
+                                break;
+                            case 'left hand':
+                            case 'right hand':
+                                visibleParts.add('hands');
+                                break;
+                            case 'left leg':
+                            case 'right leg':
+                                visibleParts.add('legs');
+                                break;
+                            case 'full-body':
+                            default:
+                                visibleParts.add('top').add('bottom').add('dress').add('shoe').add('head').add('neck').add('hands').add('legs');
+                                break;
+                        }
+
+                      const selectedAccessories = Object.entries(model.accessories)
+                        .map(([slot, itemId]) => {
+                            const item = allItems.find(i => i.id === itemId);
+                            return { slot, item };
+                        })
+                        .filter((item): item is { slot: string, item: ClothingItem } => !!item.item);
+
+                      const headAccessories = selectedAccessories.filter(({ slot }) => ['eyeColor', 'glasses', 'nose', 'hair', 'earL', 'earR', 'headset'].includes(slot));
+                      const neckAccessories = selectedAccessories.filter(({ slot }) => slot === 'neck');
+                      const handAccessories = selectedAccessories.filter(({ slot }) => slot.startsWith('wrist') || slot.startsWith('hand') || slot.startsWith('finger'));
+                      const legAccessories = selectedAccessories.filter(({ slot }) => slot.startsWith('ankle') || slot.startsWith('feet'));
+
+                      const accessoryGroups = [
+                        { name: 'Head', accessories: headAccessories, visible: visibleParts.has('head') },
+                        { name: 'Neck', accessories: neckAccessories, visible: visibleParts.has('neck') },
+                        { name: 'Hands', accessories: handAccessories, visible: visibleParts.has('hands') },
+                        { name: 'Legs & Feet', accessories: legAccessories, visible: visibleParts.has('legs') },
+                      ];
 
                       return (
-                          <div key={model.id} className="flex flex-col items-center gap-4 p-4 border rounded-lg">
-                              <p className="font-bold text-lg">Model {index + 1}</p>
+                          <div key={model.id} className="flex flex-col items-center gap-4 p-4 border rounded-lg max-w-sm">
+                              <p className="font-bold text-lg">Model {index + 1} Preview</p>
                               <div className="flex flex-wrap justify-center gap-2">
-                                  <div className="flex flex-col items-center gap-2">
-                                      <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                                      {generationMode === 'custom' && userPhoto ? <Image src={userPhoto.dataUri} alt="User" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <User className="h-10 w-10 text-muted-foreground" />}
-                                      </div>
-                                  </div>
 
-                              <div className="flex flex-col items-center gap-2">
-                                  <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                                  {dress ? <Image src={dress.dataUri} alt="Dress" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : (top ? <Image src={top.dataUri} alt="Top" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Shirt className="h-10 w-10 text-muted-foreground" />)}
-                                  </div>
-                              </div>
-                               { !dress && (
-                                  <div className="flex flex-col items-center gap-2">
+                                  {visibleParts.has('top') && generationMode === 'custom' && userPhoto && (
+                                    <div className="flex flex-col items-center gap-2">
                                       <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                                          {bottom ? <Image src={bottom.dataUri} alt="Bottom" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Swords className="h-10 w-10 text-muted-foreground -rotate-45" />}
+                                        <Image src={userPhoto.dataUri} alt="User" width={96} height={96} className="rounded-full object-cover h-full w-full" />
                                       </div>
-                                  </div>
-                               )}
-                               <div className="flex flex-col items-center gap-2">
-                                  <div className="h-20 w-20 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                                  {shoe ? <Image src={shoe.dataUri} alt="Shoes" width={80} height={80} className="rounded-full object-cover h-full w-full" /> : <FootprintsIcon className="h-8 w-8 text-muted-foreground" />}
-                                  </div>
+                                    </div>
+                                  )}
+
+                                  {(visibleParts.has('top') || visibleParts.has('dress')) && (dress || top) && (
+                                    <div className="flex flex-col items-center gap-2">
+                                      <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                      {dress ? <Image src={dress.dataUri} alt="Dress" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : (top ? <Image src={top.dataUri} alt="Top" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Shirt className="h-10 w-10 text-muted-foreground" />)}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {visibleParts.has('bottom') && !dress && (
+                                    <div className="flex flex-col items-center gap-2">
+                                      <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                        {bottom ? <Image src={bottom.dataUri} alt="Bottom" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Swords className="h-10 w-10 text-muted-foreground -rotate-45" />}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {visibleParts.has('shoe') && (
+                                    <div className="flex flex-col items-center gap-2">
+                                      <div className="h-20 w-20 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                      {shoe ? <Image src={shoe.dataUri} alt="Shoes" width={80} height={80} className="rounded-full object-cover h-full w-full" /> : <FootprintsIcon className="h-8 w-8 text-muted-foreground" />}
+                                      </div>
+                                    </div>
+                                  )}
                               </div>
-                              </div>
-                              {selectedAccessories.length > 0 && (
-                                <div className="w-full pt-2 mt-2 border-t">
-                                  <p className="text-sm font-medium mb-2">Accessories</p>
+
+                              {accessoryGroups.map(group => group.visible && group.accessories.length > 0 && (
+                                <div key={group.name} className="w-full pt-2 mt-2 border-t">
+                                  <p className="text-sm font-medium mb-2">{group.name}</p>
                                   <div className="grid grid-cols-3 gap-2">
-                                    {Object.entries(model.accessories).map(([slot, itemId]) => {
-                                      const item = allItems.find(i => i.id === itemId);
-                                      if (!item) return null;
-                                      return (
-                                        <div key={slot} className="flex flex-col items-center text-center">
-                                          <div className="h-16 w-16 rounded-lg border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm p-1">
-                                            <Image src={item.dataUri} alt={slot} width={64} height={64} className="rounded-md object-cover h-full w-full" />
-                                          </div>
-                                          <p className="text-xs font-bold capitalize mt-1">{slot.replace(/L$|R$/, '').replace(/_/g, ' ')}</p>
+                                    {group.accessories.map(({ slot, item }) => (
+                                      <div key={slot} className="flex flex-col items-center text-center">
+                                        <div className="h-16 w-16 rounded-lg border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm p-1">
+                                          <Image src={item.dataUri} alt={slot} width={64} height={64} className="rounded-md object-cover h-full w-full" />
                                         </div>
-                                      );
-                                    })}
+                                        <p className="text-xs font-bold capitalize mt-1">{slot.replace(/L$|R$/, '').replace(/_/g, ' ')}</p>
+                                      </div>
+                                    ))}
                                   </div>
                                 </div>
-                              )}
+                              ))}
                           </div>
                       );
                    })}

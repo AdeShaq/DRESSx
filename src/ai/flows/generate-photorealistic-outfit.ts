@@ -195,10 +195,7 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
     // --- MASTER PROMPT ---
     // This sets a high-quality baseline for all image generations.
     let masterPrompt = `Task: Generate a single, new, ultra-photorealistic image based on the detailed instructions and reference photos provided.
-    This is a professional photoshoot. The AI should act as a professional photographer and photo editor.
-    The AI should "read" the images to understand what the user uploaded. The generation should cover every item/input selected or uploaded.
-    The AI should aim to generate exactly what is requested/inputted by the user.
-    Quality baseline: 8K resolution, shot on a DSLR camera, sharp focus, high detail, professional photography, hyper-realistic skin texture, natural lighting. Please adhere to all provided details.`;
+    Quality baseline: 8K resolution, shot on a DSLR camera, sharp focus, high detail, professional photography, hyper-realistic skin texture, natural lighting. Adhere strictly to all provided details.`;
 
     const modelCountInstruction = `The final image must feature exactly ${input.models.length} model(s). This is a primary requirement.`;
     masterPrompt += `\n${modelCountInstruction}`;
@@ -249,15 +246,14 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
     if (input.generationMode === 'custom' && input.userPhotoDataUri) {
       // Mode: Custom user photo
       promptParts.push({media: {url: input.userPhotoDataUri, 'data-ai-hint': 'The primary reference photo of the person.'}});
-
       let customModePrompt = `\n\n//--- MODEL DESCRIPTION ---//\nGenerate ${framingInstruction} of the person from the primary reference photo.
-- **Face and Body Matching:** The person's face, hair, and physical characteristics should closely match the person in the reference photo. This is the most important instruction.
-- **Clothing Integration:** The person should be dressed in an outfit created from the CLOTHING_ITEM images. It is crucial to render these clothes with photorealistic draping, folds, and shadows that conform naturally to the person's body and pose. The style, color, and texture should be a close recreation.
+- **Face and Body Matching:** The person's face, hair, and physical characteristics must be an identical match to the person in the reference photo. This is the most important instruction.
+- **Clothing Integration:** The person must be dressed in an outfit created from the CLOTHING_ITEM images. It is crucial to render these clothes with photorealistic draping, folds, and shadows that conform naturally to the person's body and pose. Do not make it look like a sticker. The style, color, and texture must be an exact recreation.
 - **Framing:** Ensure the generated person is fully visible and correctly framed according to the instruction: ${input.framing}.`
 
       if (input.view === 'back') {
-        customModePrompt = `\n\n//--- MODEL DESCRIPTION ---//\nGenerate ${framingInstruction} of the person from the reference photo, but viewed from the back. The person should be turned away from the camera, showing their back. No face should be visible.
-- **Hair and Body Matching:** The hair style, color, and body type should still match the person in the reference photo.
+        customModePrompt = `\n\n//--- MODEL DESCRIPTION ---//\nGenerate ${framingInstruction} of the person from the reference photo, but viewed from the back. The person must be turned away from the camera, showing their back. No face should be visible.
+- **Hair and Body Matching:** The hair style, color, and body type must still match the person in the reference photo.
 - **Clothing Integration:** Dress the model in the CLOTHING_ITEM images, realistically showing the back view of the clothes. The clothes should drape and conform naturally to the body.
 - **Framing:** Ensure the generated person is fully visible and correctly framed according to the instruction: ${input.framing}.`;
       }
@@ -281,7 +277,7 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
           promptParts.push({media: {url: model.shoeDataUri}});
         }
         if (model.poseReferenceDataUri) {
-            customModePrompt += "\n- **Pose Matching:** The person's pose should closely match the pose shown in the POSE_REFERENCE image. Replicate the posture and limb positions.";
+            customModePrompt += "\n- **Pose Matching:** The person's pose must precisely match the pose shown in the POSE_REFERENCE image. Replicate the posture and limb positions exactly.";
         }
       const accessoryResult = addAccessoriesToPrompt(model, null, promptParts, customModePrompt);
       promptParts = accessoryResult.promptParts;

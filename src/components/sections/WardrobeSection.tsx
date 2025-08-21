@@ -92,7 +92,7 @@ export const WardrobeSection: React.FC<WardrobeSectionProps> = (props) => {
           <div className="space-y-8">
             <PortraitEditor {...props} />
             <NeckEditor {...props} />
-            <ClothingEditor {...props} />
+            <ClothingEditor {...props} framing={framing} />
           </div>
         );
       case 'Bottom':

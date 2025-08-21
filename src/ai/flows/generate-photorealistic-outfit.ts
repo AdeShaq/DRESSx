@@ -195,6 +195,9 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
     // --- MASTER PROMPT ---
     // This sets a high-quality baseline for all image generations.
     let masterPrompt = `Task: Generate a single, new, ultra-photorealistic image based on the detailed instructions and reference photos provided.
+    This is a professional photoshoot. The AI must act as a professional photographer and photo editor.
+    The AI must "read" the images to understand exactly what the user uploaded. The generation must cover every item/input selected or uploaded.
+    The AI must not hallucinate. It must generate exactly what is requested/inputted by the user.
     Quality baseline: 8K resolution, shot on a DSLR camera, sharp focus, high detail, professional photography, hyper-realistic skin texture, natural lighting. Adhere strictly to all provided details.`;
 
     const modelCountInstruction = `The final image must feature exactly ${input.models.length} model(s). This is a primary requirement.`;
@@ -246,15 +249,23 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
     if (input.generationMode === 'custom' && input.userPhotoDataUri) {
       // Mode: Custom user photo
       promptParts.push({media: {url: input.userPhotoDataUri, 'data-ai-hint': 'The primary reference photo of the person.'}});
-      let customModePrompt = `\n\n//--- MODEL DESCRIPTION ---//\nGenerate ${framingInstruction} of the person from the primary reference photo.
-- **Face and Body Matching:** The person's face, hair, and physical characteristics must be an identical match to the person in the reference photo. This is the most important instruction.
-- **Clothing Integration:** The person must be dressed in an outfit created from the CLOTHING_ITEM images. It is crucial to render these clothes with photorealistic draping, folds, and shadows that conform naturally to the person's body and pose. Do not make it look like a sticker. The style, color, and texture must be an exact recreation.
+
+      const analysisPrompt = `
+//--- ANALYSIS OF INPUTS ---//
+1.  **Analyze User Photo:** Examine the primary reference photo. Identify the person's unique facial features, hair style and color, skin tone, and body shape.
+2.  **Analyze Clothing Items:** Examine each CLOTHING_ITEM image. Identify the exact style, color, pattern, texture, and fit of each garment.
+3.  **Analyze Accessories:** Examine each ACCESSORY image. Identify the exact style, color, material, and placement of each accessory.
+4.  **Analyze Pose Reference:** If a POSE_REFERENCE image is provided, analyze the exact body posture, limb positions, and orientation.
+`
+      let customModePrompt = `\n\n//--- MODEL DESCRIPTION ---//\nAfter analyzing all inputs, generate ${framingInstruction} of the person from the primary reference photo.
+- **Face and Body Matching:** The person's face, hair, and physical characteristics must be an **identical, photorealistic match** to the person in the reference photo, based on your analysis. This is the most important instruction.
+- **Clothing Integration:** The person must be dressed in an outfit created *exactly* from the CLOTHING_ITEM images. Based on your analysis, you must render these clothes with photorealistic draping, folds, and shadows that conform naturally to the person's body and pose. Do not make it look like a sticker. The style, color, and texture must be an exact recreation. **Do not invent or change any part of the clothing.**
 - **Framing:** Ensure the generated person is fully visible and correctly framed according to the instruction: ${input.framing}.`
 
       if (input.view === 'back') {
-        customModePrompt = `\n\n//--- MODEL DESCRIPTION ---//\nGenerate ${framingInstruction} of the person from the reference photo, but viewed from the back. The person must be turned away from the camera, showing their back. No face should be visible.
-- **Hair and Body Matching:** The hair style, color, and body type must still match the person in the reference photo.
-- **Clothing Integration:** Dress the model in the CLOTHING_ITEM images, realistically showing the back view of the clothes. The clothes should drape and conform naturally to the body.
+        customModePrompt = `\n\n//--- MODEL DESCRIPTION ---//\nAfter analyzing all inputs, generate ${framingInstruction} of the person from the reference photo, but viewed from the back. The person must be turned away from the camera, showing their back. No face should be visible.
+- **Hair and Body Matching:** The hair style, color, and body type must still match the person in the reference photo, based on your analysis.
+- **Clothing Integration:** Dress the model in the CLOTHING_ITEM images, realistically showing the back view of the clothes. The clothes should drape and conform naturally to the body. **Replicate the items exactly as they appear.**
 - **Framing:** Ensure the generated person is fully visible and correctly framed according to the instruction: ${input.framing}.`;
       }
       
@@ -282,6 +293,7 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
       const accessoryResult = addAccessoriesToPrompt(model, null, promptParts, customModePrompt);
       promptParts = accessoryResult.promptParts;
       customModePrompt = accessoryResult.promptText;
+      promptText += analysisPrompt;
       promptText += customModePrompt;
       promptParts.push({text: promptText});
       // Add pose reference at the end, after text.

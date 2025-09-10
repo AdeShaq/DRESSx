@@ -2,6 +2,7 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, User, Shirt, Zap, AlertTriangle, History, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ interface OnboardingProps {
   introOnly?: boolean;
 }
 
-type OnboardingStep = 'intro' | 'welcome' | 'how' | 'history' | 'warning' | 'signup' | 'login';
+type OnboardingStep = 'intro' | 'welcome' | 'how' | 'history' | 'warning';
 
 const SplitText = ({ children }: { children: string }) => {
   const letters = Array.from(children);
@@ -36,6 +37,7 @@ const SplitText = ({ children }: { children: string }) => {
 };
 
 export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
+  const router = useRouter();
   const [step, setStep] = React.useState<OnboardingStep>('intro');
 
   React.useEffect(() => {
@@ -171,102 +173,27 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
                  <div className="mx-auto bg-amber-500/20 p-3 rounded-full mb-2">
                     <AlertTriangle className="h-8 w-8 text-amber-500" />
                  </div>
-                <CardTitle className="text-3xl">Tips & Tricks</CardTitle>
+                <CardTitle className="text-3xl">Ready to Start?</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 text-left">
                   <div className="flex items-start gap-3">
                     <Info className="h-5 w-5 mt-0.5 text-amber-500 flex-shrink-0" />
                     <p className="text-foreground/90 text-sm">
-                      This AI is powerful, but not perfect. It may not capture every detail of a face or pose with 100% accuracy, especially with custom photos.
+                      You're all set! The next step is to create an account to save your progress and start generating outfits.
                     </p>
                   </div>
-                   <div className="flex items-start gap-3">
-                    <Info className="h-5 w-5 mt-0.5 text-amber-500 flex-shrink-0" />
-                    <p className="text-foreground/90 text-sm">
-                      If you don't love the result, try regenerating! Sometimes a second try is all it takes for the perfect look.
-                    </p>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <Info className="h-5 w-5 mt-0.5 text-amber-500 flex-shrink-0" />
-                    <p className="text-foreground/90 text-sm">
-                      Multi-model generation works best when both models are wearing the same or very similar clothing items.
-                    </p>
-                  </div>
-                <Button onClick={() => setStep('signup')} size="lg" className="w-full bg-primary text-primary-foreground hover:bg-primary/90 !mt-6">
-                  Let's Go!
+                <Button
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      sessionStorage.setItem('dressx_onboarding_complete_v2', 'true');
+                    }
+                    router.push('/signup');
+                  }}
+                  size="lg"
+                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90 !mt-6"
+                >
+                  Create Account
                 </Button>
-              </CardContent>
-            </Card>
-          </motion.div>
-        );
-
-      case 'signup':
-        return (
-          <motion.div key="signup" variants={cardVariants} initial="hidden" animate="visible" exit="exit">
-            <Card className="glassmorphic w-full max-w-md">
-              <CardHeader>
-                <CardTitle className="text-3xl text-center">Create Your Account</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={(e) => { e.preventDefault(); setStep('login'); }} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="username">Username</Label>
-                    <Input id="username" placeholder="Your username" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="m@example.com" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="password">Password</Label>
-                    <Input id="password" type="password" required />
-                  </div>
-                  <Button type="submit" size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-                    Register
-                  </Button>
-                </form>
-                <p className="text-center text-sm text-muted-foreground mt-4">
-                  Already have an account? <button onClick={() => setStep('login')} className="underline">Sign in</button>
-                </p>
-              </CardContent>
-            </Card>
-          </motion.div>
-        );
-
-      case 'login':
-        return (
-          <motion.div key="login" variants={cardVariants} initial="hidden" animate="visible" exit="exit">
-            <Card className="glassmorphic w-full max-w-md">
-              <CardHeader>
-                <CardTitle className="text-3xl text-center">Welcome Back</CardTitle>
-                <CardDescription className="text-center">Log in to continue to your virtual closet.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={(e) => { e.preventDefault(); onComplete(); }} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="login-email">Email</Label>
-                    <Input id="login-email" type="email" placeholder="m@example.com" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="login-password">Password</Label>
-                    <Input id="login-password" type="password" required />
-                  </div>
-                  <div className="text-right">
-                    <button
-                      type="button"
-                      className="text-sm underline"
-                      onClick={(e) => e.preventDefault()} // Non-functional for now
-                    >
-                      Forgot your password?
-                    </button>
-                  </div>
-                  <Button type="submit" size="lg" className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
-                    Log In & Enter
-                  </Button>
-                </form>
-                <p className="text-center text-sm text-muted-foreground mt-4">
-                  Don't have an account? <button onClick={() => setStep('signup')} className="underline">Sign up</button>
-                </p>
               </CardContent>
             </Card>
           </motion.div>

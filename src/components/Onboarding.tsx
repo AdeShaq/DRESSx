@@ -225,6 +225,9 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
                     Register
                   </Button>
                 </form>
+                <p className="text-center text-sm text-muted-foreground mt-4">
+                  Already have an account? <button onClick={() => setStep('login')} className="underline">Sign in</button>
+                </p>
               </CardContent>
             </Card>
           </motion.div>
@@ -247,6 +250,15 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
                   <div className="space-y-2">
                     <Label htmlFor="login-password">Password</Label>
                     <Input id="login-password" type="password" required />
+                  </div>
+                  <div className="text-right">
+                    <button
+                      type="button"
+                      className="text-sm underline"
+                      onClick={(e) => e.preventDefault()} // Non-functional for now
+                    >
+                      Forgot your password?
+                    </button>
                   </div>
                   <Button type="submit" size="lg" className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
                     Log In & Enter

@@ -112,15 +112,6 @@ export default function DressXPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  React.useEffect(() => {
-    if (typeof window !== "undefined") {
-      const isAuthenticated = localStorage.getItem("authenticated");
-      if (isAuthenticated !== "true") {
-        router.replace("/signin");
-      }
-    }
-  }, [router]);
-
   const { generationsLeft, resetsAt, error: generationCountError } = useGenerationCount();
   
   const [generationMode, setGenerationMode] = React.useState<GenerationMode>('stock');
@@ -143,6 +134,7 @@ export default function DressXPage() {
   const [theme, setTheme] = React.useState<Theme>('dark');
 
   const [pageStatus, setPageStatus] = React.useState<PageStatus>('loading');
+  const [isAuthenticated, setIsAuthenticated] = React.useState<boolean>(false);
 
   const userPhotoInputRef = React.useRef<HTMLInputElement>(null);
   const poseInputRefs = React.useRef<Record<string, HTMLInputElement | null>>({});
@@ -195,6 +187,16 @@ export default function DressXPage() {
       }
     }
   }, []);
+
+  React.useEffect(() => {
+    if (pageStatus === 'ready') {
+      const auth = localStorage.getItem("authenticated") === "true";
+      setIsAuthenticated(auth);
+      if (!auth) {
+        router.replace("/signin");
+      }
+    }
+  }, [pageStatus, router]);
   
   React.useEffect(() => {
     if (viewAngle === "Worm's-Eye View" || viewAngle === 'Overhead Shot') {
@@ -579,6 +581,11 @@ export default function DressXPage() {
   
   if (pageStatus === 'onboarding') {
     return <Onboarding onComplete={handleOnboardingComplete} />;
+  }
+
+  if (!isAuthenticated) {
+    // Render nothing, or a loading spinner, while the redirect is in progress.
+    return null;
   }
 
   return (

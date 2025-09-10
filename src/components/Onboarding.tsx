@@ -182,18 +182,33 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
                       You're all set! The next step is to create an account to save your progress and start generating outfits.
                     </p>
                   </div>
-                <Button
-                  onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      sessionStorage.setItem('dressx_onboarding_complete_v2', 'true');
-                    }
-                    router.push('/signup');
-                  }}
-                  size="lg"
-                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90 !mt-6"
-                >
-                  Create Account
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-2 !mt-6">
+                  <Button
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        sessionStorage.setItem('dressx_onboarding_complete_v2', 'true');
+                      }
+                      router.push('/signin');
+                    }}
+                    size="lg"
+                    variant="outline"
+                    className="w-full"
+                  >
+                    Login
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        sessionStorage.setItem('dressx_onboarding_complete_v2', 'true');
+                      }
+                      router.push('/signup');
+                    }}
+                    size="lg"
+                    className="w-full"
+                  >
+                    Create Account
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </motion.div>

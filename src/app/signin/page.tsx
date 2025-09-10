@@ -49,6 +49,14 @@ export default function SignInPage() {
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" required />
             </div>
+            <div className="flex items-center">
+              <Link
+                href="#"
+                className="ml-auto inline-block text-sm underline"
+              >
+                Forgot your password?
+              </Link>
+            </div>
             <Button type="submit" className="w-full">
               Login
             </Button>

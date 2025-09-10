@@ -20,7 +20,8 @@ import {
   Swords,
   FootprintsIcon,
   Sun,
-  Moon
+  Moon,
+  LogOut
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { useRouter } from 'next/navigation';
@@ -174,6 +175,13 @@ export default function DressXPage() {
     if (typeof window !== 'undefined') {
       sessionStorage.removeItem(ONBOARDING_KEY);
       window.location.reload();
+    }
+  };
+
+  const handleLogout = () => {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("authenticated");
+      router.replace("/signin");
     }
   };
 
@@ -623,6 +631,9 @@ export default function DressXPage() {
                 )}
                 <Button variant="outline" size="icon" onClick={() => router.push('/history')} title="History">
                   <History className="h-5 w-5" />
+                </Button>
+                <Button variant="outline" size="icon" onClick={handleLogout} title="Logout">
+                  <LogOut className="h-5 w-5" />
                 </Button>
                 <Button variant="destructive" size="icon" onClick={handleClearWorkspace} title="Clear Workspace">
                   <Trash2 className="h-5 w-5" />

@@ -1,66 +1,101 @@
-
 "use client";
 
-import { useState, useEffect } from 'react';
-import { doc, onSnapshot, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { useState, useEffect, useCallback } from 'react';
 
-const COUNTER_COLLECTION = 'global_state';
-const COUNTER_DOCUMENT = 'generation_counter';
-const DAILY_GENERATION_LIMIT = 100;
+const GENERATION_DATA_KEY = 'dressx_user_generations_v2';
+
+const TIER_LIMITS: { [key: string]: number } = {
+  free: 2,
+  tier1: 4,
+  tier2: 8,
+  tier3: 10,
+};
+
+interface GenerationData {
+  count: number;
+  resetsAt: number; // timestamp
+}
 
 export const useGenerationCount = () => {
     const [generationsLeft, setGenerationsLeft] = useState<number | null>(null);
     const [resetsAt, setResetsAt] = useState<Date | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        const docRef = doc(db, COUNTER_COLLECTION, COUNTER_DOCUMENT);
+    const getTier = () => {
+        if (typeof window === 'undefined') return 'free';
+        return localStorage.getItem('subscriptionTier') || 'free';
+    }
 
-        const unsubscribe = onSnapshot(docRef, (docSnapshot) => {
+    const updateGenerationData = useCallback(() => {
+        try {
+            const tier = getTier();
+            const dailyLimit = TIER_LIMITS[tier] || 2;
             const now = new Date();
-            if (docSnapshot.exists()) {
-                const data = docSnapshot.data();
-                const resetTimestamp = data.resetsAt as Timestamp;
 
-                if (resetTimestamp && resetTimestamp.toDate() > now) {
-                    setGenerationsLeft(data.count);
-                    setResetsAt(resetTimestamp.toDate());
-                } else {
-                    // Counter is stale and will be reset on the next generation attempt by the server function.
-                    // For the UI, we'll show the full limit and an estimated reset time.
-                    setGenerationsLeft(DAILY_GENERATION_LIMIT);
-                    const estimatedNextReset = new Date();
-                    estimatedNextReset.setHours(1, 0, 0, 0); // Set to 1:00:00 AM today
+            let data: GenerationData;
+            const savedData = localStorage.getItem(GENERATION_DATA_KEY);
 
-                    // If 1 AM today has already passed, the next reset is 1 AM tomorrow.
-                    if (estimatedNextReset < now) {
-                        estimatedNextReset.setDate(estimatedNextReset.getDate() + 1);
-                    }
-                    setResetsAt(estimatedNextReset);
+            if (savedData) {
+                data = JSON.parse(savedData);
+                const resetDate = new Date(data.resetsAt);
+
+                if (now > resetDate) {
+                    // Time to reset
+                    const nextReset = new Date();
+                    nextReset.setHours(24, 0, 0, 0); // Reset at midnight
+                    data = {
+                        count: dailyLimit,
+                        resetsAt: nextReset.getTime(),
+                    };
                 }
             } else {
-                // Document doesn't exist, it will be created on first generation.
-                // Assume full limit for the UI.
-                setGenerationsLeft(DAILY_GENERATION_LIMIT);
-                const estimatedNextReset = new Date();
-                estimatedNextReset.setHours(1, 0, 0, 0); // Set to 1:00:00 AM today
-                // If 1 AM today has already passed, set for 1 AM tomorrow.
-                if (estimatedNextReset < now) {
-                    estimatedNextReset.setDate(estimatedNextReset.getDate() + 1);
-                }
-                setResetsAt(estimatedNextReset);
+                // No data, create it
+                const nextReset = new Date();
+                nextReset.setHours(24, 0, 0, 0); // Reset at midnight
+                data = {
+                    count: dailyLimit,
+                    resetsAt: nextReset.getTime(),
+                };
             }
+
+            localStorage.setItem(GENERATION_DATA_KEY, JSON.stringify(data));
+            setGenerationsLeft(data.count);
+            setResetsAt(new Date(data.resetsAt));
             setError(null);
-        }, (err) => {
-            console.error("Error fetching real-time generation count:", err);
-            setError("Could not connect to the generation service. Please check your network connection and firewall settings.");
+        } catch (e) {
+            console.error("Error managing generation count:", e);
+            setError("Could not retrieve generation data from local storage.");
             setGenerationsLeft(null);
             setResetsAt(null);
-        });
-
-        return () => unsubscribe();
+        }
     }, []);
+
+    useEffect(() => {
+        updateGenerationData();
+        // Add an event listener to update if the tab is open when the data changes
+        const handleStorageChange = (event: StorageEvent) => {
+            if (event.key === GENERATION_DATA_KEY) {
+                updateGenerationData();
+            }
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+        };
+    }, [updateGenerationData]);
+
+    // This effect will re-run the logic if the tier changes
+    useEffect(() => {
+        const handleTierChange = () => {
+            updateGenerationData();
+        };
+        window.addEventListener('storage', handleTierChange);
+        return () => {
+            window.removeEventListener('storage', handleTierChange);
+        };
+    }, [updateGenerationData]);
+
 
     return { generationsLeft, resetsAt, error };
 };

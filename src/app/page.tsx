@@ -691,7 +691,7 @@ export default function DressXPage() {
             handleHeaderClick={handleHeaderClick}
             router={router}
         />
-        <div className="flex flex-col md:flex-row flex-1 overflow-y-hidden">
+        <div className="flex flex-col md:flex-row flex-1 md:overflow-y-hidden min-h-0">
             <input type="file" ref={userPhotoInputRef} onChange={handleFileUpload(setUserPhoto)} accept="image/*" className="hidden" />
             {models.map(model => (
                 <input
@@ -708,7 +708,7 @@ export default function DressXPage() {
             <input type="file" ref={dressInputRef} onChange={handleFileUpload(setDresses, true)} accept="image/*" className="hidden" multiple />
             <input type="file" ref={shoeInputRef} onChange={handleFileUpload(setShoes, true)} accept="image/*" className="hidden" multiple />
 
-            <aside className="w-full md:w-96 bg-card/60 border-r flex flex-col overflow-y-auto">
+            <aside className="w-full md:w-96 bg-card/60 border-r flex flex-col md:overflow-y-auto">
                 <div className="p-4 flex flex-col gap-6">
                 {/* --- MODEL CONFIGURATION --- */}
                 <div className="space-y-4">
@@ -941,7 +941,7 @@ export default function DressXPage() {
         </div>
       </aside>
 
-            <main className="flex-1 p-4 md:p-6 flex items-center justify-center relative overflow-y-auto">
+            <main className="flex-1 p-4 md:p-6 flex items-center justify-center relative md:overflow-y-auto">
                 <motion.div
                 key="placeholder"
                 initial={{ opacity: 0, scale: 0.95 }}

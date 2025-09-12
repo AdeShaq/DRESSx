@@ -47,6 +47,66 @@ import {
 } from "@/components/ui/select"
 
 
+const AppHeader = ({
+    generationsLeft,
+    resetsAt,
+    toggleTheme,
+    handleLogout,
+    handleClearWorkspace,
+    handleHeaderClick,
+    router
+}: {
+    generationsLeft: number | null;
+    resetsAt: Date | null;
+    toggleTheme: () => void;
+    handleLogout: () => void;
+    handleClearWorkspace: () => void;
+    handleHeaderClick: () => void;
+    router: any;
+}) => (
+    <header className="sticky top-0 z-10 p-4 border-b bg-card/80 backdrop-blur-sm">
+        <div className="flex justify-between items-center flex-wrap">
+            <button onClick={handleHeaderClick} className="text-left group cursor-pointer mb-2 sm:mb-0">
+                <h1 className="text-2xl font-bold text-foreground animate-pulse-glow">DRESSX</h1>
+                <p className="text-muted-foreground">
+                    Your AI-powered virtual closet.
+                </p>
+            </button>
+            <div className="flex items-center gap-2 flex-wrap justify-end">
+                <Button variant="outline" size="icon" onClick={toggleTheme} title="Toggle Theme">
+                    <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                    <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                    <span className="sr-only">Toggle theme</span>
+                </Button>
+                {generationsLeft !== null && resetsAt ? (
+                    <>
+                        <Badge variant="outline" className="text-sm py-1 px-3 border-accent/50">
+                            <Zap className="h-4 w-4 mr-2 fill-yellow-400 text-yellow-400" />
+                            <span className="font-semibold text-foreground">{generationsLeft}</span>
+                            <span className="text-muted-foreground ml-1.5">left</span>
+                        </Badge>
+                        <CountdownTimer resetsAt={resetsAt} />
+                    </>
+                ) : (
+                    <>
+                        <Skeleton className="h-[28px] w-[80px] rounded-full" />
+                        <Skeleton className="h-[28px] w-[90px] rounded-full" />
+                    </>
+                )}
+                <Button variant="outline" size="icon" onClick={() => router.push('/history')} title="History">
+                    <History className="h-5 w-5" />
+                </Button>
+                <Button variant="outline" size="icon" onClick={handleLogout} title="Logout">
+                    <LogOut className="h-5 w-5" />
+                </Button>
+                <Button variant="destructive" size="icon" onClick={handleClearWorkspace} title="Clear Workspace">
+                    <Trash2 className="h-5 w-5" />
+                </Button>
+            </div>
+        </div>
+    </header>
+);
+
 interface ClothingItem {
   id: string;
   dataUri: string;
@@ -404,6 +464,11 @@ export default function DressXPage() {
         if (data.count > 0) {
             data.count -= 1;
             localStorage.setItem(GENERATION_DATA_KEY, JSON.stringify(data));
+             // Manually trigger a storage event to update the UI
+            window.dispatchEvent(new StorageEvent('storage', {
+                key: GENERATION_DATA_KEY,
+                newValue: JSON.stringify(data),
+            }));
         } else {
             toast({
                 variant: 'destructive',
@@ -616,133 +681,37 @@ export default function DressXPage() {
   }
 
   return (
-    <div className="flex flex-col md:flex-row bg-background">
-      <input
-        type="file"
-        ref={userPhotoInputRef}
-        onChange={handleFileUpload(setUserPhoto)}
-        accept="image/*"
-        className="hidden"
-      />
-      {models.map((model) => (
-        <input
-          key={model.id}
-          type="file"
-          ref={(el) => (poseInputRefs.current[model.id] = el)}
-          onChange={handleFileUpload(() => {}, false, model.id)}
-          accept="image/*"
-          className="hidden"
+    <div className="flex flex-col h-screen bg-background">
+        <AppHeader
+            generationsLeft={generationsLeft}
+            resetsAt={resetsAt}
+            toggleTheme={toggleTheme}
+            handleLogout={handleLogout}
+            handleClearWorkspace={handleClearWorkspace}
+            handleHeaderClick={handleHeaderClick}
+            router={router}
         />
-      ))}
-      <input
-        type="file"
-        ref={topInputRef}
-        onChange={handleFileUpload(setTops, true)}
-        accept="image/*"
-        className="hidden"
-        multiple
-      />
-      <input
-        type="file"
-        ref={bottomInputRef}
-        onChange={handleFileUpload(setBottoms, true)}
-        accept="image/*"
-        className="hidden"
-        multiple
-      />
-      <input
-        type="file"
-        ref={dressInputRef}
-        onChange={handleFileUpload(setDresses, true)}
-        accept="image/*"
-        className="hidden"
-        multiple
-      />
-      <input
-        type="file"
-        ref={shoeInputRef}
-        onChange={handleFileUpload(setShoes, true)}
-        accept="image/*"
-        className="hidden"
-        multiple
-      />
+        <div className="flex flex-col md:flex-row flex-1 overflow-y-hidden">
+            <input type="file" ref={userPhotoInputRef} onChange={handleFileUpload(setUserPhoto)} accept="image/*" className="hidden" />
+            {models.map(model => (
+                <input
+                    key={model.id}
+                    type="file"
+                    ref={el => poseInputRefs.current[model.id] = el}
+                    onChange={handleFileUpload(() => {}, false, model.id)}
+                    accept="image/*"
+                    className="hidden"
+                />
+            ))}
+            <input type="file" ref={topInputRef} onChange={handleFileUpload(setTops, true)} accept="image/*" className="hidden" multiple />
+            <input type="file" ref={bottomInputRef} onChange={handleFileUpload(setBottoms, true)} accept="image/*" className="hidden" multiple />
+            <input type="file" ref={dressInputRef} onChange={handleFileUpload(setDresses, true)} accept="image/*" className="hidden" multiple />
+            <input type="file" ref={shoeInputRef} onChange={handleFileUpload(setShoes, true)} accept="image/*" className="hidden" multiple />
 
-      <aside className="w-full md:w-96 bg-card/60 border-r flex flex-col md:h-screen overflow-y-auto">
-        <div className="sticky top-0 z-10 p-4 border-b bg-card/80 backdrop-blur-sm">
-          <header className="flex justify-between items-center flex-wrap">
-            <button
-              onClick={handleHeaderClick}
-              className="text-left group cursor-pointer mb-2 sm:mb-0"
-            >
-              <h1 className="text-2xl font-bold text-foreground animate-pulse-glow">
-                DRESSX
-              </h1>
-              <p className="text-muted-foreground">
-                Your AI-powered virtual closet.
-              </p>
-            </button>
-            <div className="flex items-center gap-2 flex-wrap justify-end">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={toggleTheme}
-                title="Toggle Theme"
-              >
-                <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-                <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                <span className="sr-only">Toggle theme</span>
-              </Button>
-              {generationsLeft !== null && resetsAt ? (
-                <>
-                  <Badge
-                    variant="outline"
-                    className="text-sm py-1 px-3 border-accent/50"
-                  >
-                    <Zap className="h-4 w-4 mr-2 fill-yellow-400 text-yellow-400" />
-                    <span className="font-semibold text-foreground">
-                      {generationsLeft}
-                    </span>
-                    <span className="text-muted-foreground ml-1.5">left</span>
-                  </Badge>
-                  <CountdownTimer resetsAt={resetsAt} />
-                </>
-              ) : (
-                <>
-                  <Skeleton className="h-[28px] w-[80px] rounded-full" />
-                  <Skeleton className="h-[28px] w-[90px] rounded-full" />
-                </>
-              )}
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => router.push("/history")}
-                title="History"
-              >
-                <History className="h-5 w-5" />
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={handleLogout}
-                title="Logout"
-              >
-                <LogOut className="h-5 w-5" />
-              </Button>
-              <Button
-                variant="destructive"
-                size="icon"
-                onClick={handleClearWorkspace}
-                title="Clear Workspace"
-              >
-                <Trash2 className="h-5 w-5" />
-              </Button>
-            </div>
-          </header>
-        </div>
-
-        <div className="p-4 flex flex-col gap-6">
-          {/* --- MODEL CONFIGURATION --- */}
-          <div className="space-y-4">
+            <aside className="w-full md:w-96 bg-card/60 border-r flex flex-col overflow-y-auto">
+                <div className="p-4 flex flex-col gap-6">
+                {/* --- MODEL CONFIGURATION --- */}
+                <div className="space-y-4">
             <h2 className="font-semibold">1. Your Model(s)</h2>
             <div className="space-y-2">
                 <Label>Generation Mode</Label>
@@ -972,77 +941,78 @@ export default function DressXPage() {
         </div>
       </aside>
 
-      <main className="flex-1 p-4 md:p-6 flex items-center justify-center relative">
-        <motion.div
-          key="placeholder"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="flex flex-col items-center gap-8 text-center max-w-lg"
-        >
-           <div className="flex flex-wrap justify-center items-start gap-4 md:gap-6">
-             {models.map((model, index) => {
-                const top = tops.find(t => t.id === model.selectedTop);
-                const bottom = bottoms.find(b => b.id === model.selectedBottom);
-                const dress = dresses.find(d => d.id === model.selectedDress);
-                const shoe = shoes.find(s => s.id === model.selectedShoe);
-                return (
-                    <div key={model.id} className="flex flex-col items-center gap-4">
-                        <p className="font-bold text-lg">Model {index + 1}</p>
-                        <div className="flex gap-2">
-                        
-                            <div className="flex flex-col items-center gap-2">
-                                <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                                {generationMode === 'custom' && userPhoto ? <Image src={userPhoto.dataUri} alt="User" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <User className="h-10 w-10 text-muted-foreground" />}
+            <main className="flex-1 p-4 md:p-6 flex items-center justify-center relative overflow-y-auto">
+                <motion.div
+                key="placeholder"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex flex-col items-center gap-8 text-center max-w-lg"
+                >
+                <div className="flex flex-wrap justify-center items-start gap-4 md:gap-6">
+                    {models.map((model, index) => {
+                        const top = tops.find(t => t.id === model.selectedTop);
+                        const bottom = bottoms.find(b => b.id === model.selectedBottom);
+                        const dress = dresses.find(d => d.id === model.selectedDress);
+                        const shoe = shoes.find(s => s.id === model.selectedShoe);
+                        return (
+                            <div key={model.id} className="flex flex-col items-center gap-4">
+                                <p className="font-bold text-lg">Model {index + 1}</p>
+                                <div className="flex gap-2">
+
+                                    <div className="flex flex-col items-center gap-2">
+                                        <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                        {generationMode === 'custom' && userPhoto ? <Image src={userPhoto.dataUri} alt="User" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <User className="h-10 w-10 text-muted-foreground" />}
+                                        </div>
+                                    </div>
+
+                                <div className="flex flex-col items-center gap-2">
+                                    <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                    {dress ? <Image src={dress.dataUri} alt="Dress" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : (top ? <Image src={top.dataUri} alt="Top" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Shirt className="h-10 w-10 text-muted-foreground" />)}
+                                    </div>
+                                </div>
+                                { !dress && (
+                                    <div className="flex flex-col items-center gap-2">
+                                        <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                            {bottom ? <Image src={bottom.dataUri} alt="Bottom" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Swords className="h-10 w-10 text-muted-foreground -rotate-45" />}
+                                        </div>
+                                    </div>
+                                )}
+                                <div className="flex flex-col items-center gap-2">
+                                    <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
+                                    {shoe ? <Image src={shoe.dataUri} alt="Shoes" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <FootprintsIcon className="h-10 w-10 text-muted-foreground" />}
+                                    </div>
+                                </div>
                                 </div>
                             </div>
-                        
-                        <div className="flex flex-col items-center gap-2">
-                            <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                            {dress ? <Image src={dress.dataUri} alt="Dress" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : (top ? <Image src={top.dataUri} alt="Top" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Shirt className="h-10 w-10 text-muted-foreground" />)}
-                            </div>
-                        </div>
-                         { !dress && (
-                            <div className="flex flex-col items-center gap-2">
-                                <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                                    {bottom ? <Image src={bottom.dataUri} alt="Bottom" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <Swords className="h-10 w-10 text-muted-foreground -rotate-45" />}
-                                </div>
-                            </div>
-                         )}
-                         <div className="flex flex-col items-center gap-2">
-                            <div className="h-24 w-24 rounded-full border-2 border-dashed flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                            {shoe ? <Image src={shoe.dataUri} alt="Shoes" width={96} height={96} className="rounded-full object-cover h-full w-full" /> : <FootprintsIcon className="h-10 w-10 text-muted-foreground" />}
-                            </div>
-                        </div>
-                        </div>
-                    </div>
-                );
-             })}
-           </div>
-          <Button
-            size="lg"
-            onClick={handleGenerateOutfit}
-            disabled={!isReadyToGenerate || generationsLeft === null || generationsLeft <= 0 || !!generationCountError}
-            variant="accent"
-          >
-            {renderGenerateButtonContent()}
-          </Button>
-          {!isReadyToGenerate && (
-            <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-              Please select a generation mode, model details (if applicable), and a top or dress for each model to begin.
-            </p>
-          )}
-          {generationsLeft !== null && generationsLeft <= 0 && (
-            <p className="text-sm text-destructive mt-2 font-semibold">
-              No generations left for today. Please try again tomorrow.
-            </p>
-          )}
-          {generationCountError && (
-            <p className="text-sm text-destructive mt-2 font-semibold">
-              {generationCountError}
-            </p>
-          )}
-        </motion.div>
-      </main>
+                        );
+                    })}
+                </div>
+                <Button
+                    size="lg"
+                    onClick={handleGenerateOutfit}
+                    disabled={!isReadyToGenerate || generationsLeft === null || generationsLeft <= 0 || !!generationCountError}
+                    variant="accent"
+                >
+                    {renderGenerateButtonContent()}
+                </Button>
+                {!isReadyToGenerate && (
+                    <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+                    Please select a generation mode, model details (if applicable), and a top or dress for each model to begin.
+                    </p>
+                )}
+                {generationsLeft !== null && generationsLeft <= 0 && (
+                    <p className="text-sm text-destructive mt-2 font-semibold">
+                    No generations left for today. Please try again tomorrow.
+                    </p>
+                )}
+                {generationCountError && (
+                    <p className="text-sm text-destructive mt-2 font-semibold">
+                    {generationCountError}
+                    </p>
+                )}
+                </motion.div>
+            </main>
+        </div>
     </div>
   );
 }

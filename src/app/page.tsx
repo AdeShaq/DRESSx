@@ -396,6 +396,33 @@ export default function DressXPage() {
   };
   
   const handleGenerateOutfit = () => {
+    // Client-side generation count decrement
+    const GENERATION_DATA_KEY = 'dressx_user_generations_v2';
+    const savedData = localStorage.getItem(GENERATION_DATA_KEY);
+    if (savedData) {
+        let data = JSON.parse(savedData);
+        if (data.count > 0) {
+            data.count -= 1;
+            localStorage.setItem(GENERATION_DATA_KEY, JSON.stringify(data));
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'No Generations Left',
+                description: 'Sorry, no generations left for today! Please check back tomorrow.',
+            });
+            return;
+        }
+    } else {
+        // This case should ideally not be hit if useGenerationCount works correctly
+        toast({
+            variant: 'destructive',
+            title: 'Could not verify generation credits',
+            description: 'Please refresh the page and try again.',
+        });
+        return;
+    }
+
+
     // Critical check: ensure generation service is connected and has credits.
     if (generationsLeft === null) {
       toast({
@@ -589,67 +616,131 @@ export default function DressXPage() {
   }
 
   return (
-    <div className="flex flex-col md:flex-row md:h-screen bg-background">
-      <input type="file" ref={userPhotoInputRef} onChange={handleFileUpload(setUserPhoto)} accept="image/*" className="hidden" />
-      {models.map(model => (
-          <input 
-              key={model.id}
-              type="file" 
-              ref={el => poseInputRefs.current[model.id] = el} 
-              onChange={handleFileUpload(() => {}, false, model.id)} 
-              accept="image/*" 
-              className="hidden" 
-          />
+    <div className="flex flex-col md:flex-row bg-background">
+      <input
+        type="file"
+        ref={userPhotoInputRef}
+        onChange={handleFileUpload(setUserPhoto)}
+        accept="image/*"
+        className="hidden"
+      />
+      {models.map((model) => (
+        <input
+          key={model.id}
+          type="file"
+          ref={(el) => (poseInputRefs.current[model.id] = el)}
+          onChange={handleFileUpload(() => {}, false, model.id)}
+          accept="image/*"
+          className="hidden"
+        />
       ))}
-      <input type="file" ref={topInputRef} onChange={handleFileUpload(setTops, true)} accept="image/*" className="hidden" multiple />
-      <input type="file" ref={bottomInputRef} onChange={handleFileUpload(setBottoms, true)} accept="image/*" className="hidden" multiple />
-      <input type="file" ref={dressInputRef} onChange={handleFileUpload(setDresses, true)} accept="image/*" className="hidden" multiple />
-      <input type="file" ref={shoeInputRef} onChange={handleFileUpload(setShoes, true)} accept="image/*" className="hidden" multiple />
+      <input
+        type="file"
+        ref={topInputRef}
+        onChange={handleFileUpload(setTops, true)}
+        accept="image/*"
+        className="hidden"
+        multiple
+      />
+      <input
+        type="file"
+        ref={bottomInputRef}
+        onChange={handleFileUpload(setBottoms, true)}
+        accept="image/*"
+        className="hidden"
+        multiple
+      />
+      <input
+        type="file"
+        ref={dressInputRef}
+        onChange={handleFileUpload(setDresses, true)}
+        accept="image/*"
+        className="hidden"
+        multiple
+      />
+      <input
+        type="file"
+        ref={shoeInputRef}
+        onChange={handleFileUpload(setShoes, true)}
+        accept="image/*"
+        className="hidden"
+        multiple
+      />
 
-      <aside className="w-full md:w-96 bg-card/60 border-r flex flex-col">
+      <aside className="w-full md:w-96 bg-card/60 border-r flex flex-col md:h-screen overflow-y-auto">
         <div className="sticky top-0 z-10 p-4 border-b bg-card/80 backdrop-blur-sm">
           <header className="flex justify-between items-center flex-wrap">
-            <button onClick={handleHeaderClick} className="text-left group cursor-pointer mb-2 sm:mb-0">
-              <h1 className="text-2xl font-bold text-foreground animate-pulse-glow">DRESSX</h1>
+            <button
+              onClick={handleHeaderClick}
+              className="text-left group cursor-pointer mb-2 sm:mb-0"
+            >
+              <h1 className="text-2xl font-bold text-foreground animate-pulse-glow">
+                DRESSX
+              </h1>
               <p className="text-muted-foreground">
                 Your AI-powered virtual closet.
               </p>
             </button>
             <div className="flex items-center gap-2 flex-wrap justify-end">
-                <Button variant="outline" size="icon" onClick={toggleTheme} title="Toggle Theme">
-                  <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-                  <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                  <span className="sr-only">Toggle theme</span>
-                </Button>
-                {generationsLeft !== null && resetsAt ? (
-                  <>
-                    <Badge variant="outline" className="text-sm py-1 px-3 border-accent/50">
-                      <Zap className="h-4 w-4 mr-2 fill-yellow-400 text-yellow-400" />
-                      <span className="font-semibold text-foreground">{generationsLeft}</span>
-                      <span className="text-muted-foreground ml-1.5">left</span>
-                    </Badge>
-                    <CountdownTimer resetsAt={resetsAt} />
-                  </>
-                ) : (
-                  <>
-                    <Skeleton className="h-[28px] w-[80px] rounded-full" />
-                    <Skeleton className="h-[28px] w-[90px] rounded-full" />
-                  </>
-                )}
-                <Button variant="outline" size="icon" onClick={() => router.push('/history')} title="History">
-                  <History className="h-5 w-5" />
-                </Button>
-                <Button variant="outline" size="icon" onClick={handleLogout} title="Logout">
-                  <LogOut className="h-5 w-5" />
-                </Button>
-                <Button variant="destructive" size="icon" onClick={handleClearWorkspace} title="Clear Workspace">
-                  <Trash2 className="h-5 w-5" />
-                </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={toggleTheme}
+                title="Toggle Theme"
+              >
+                <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                <span className="sr-only">Toggle theme</span>
+              </Button>
+              {generationsLeft !== null && resetsAt ? (
+                <>
+                  <Badge
+                    variant="outline"
+                    className="text-sm py-1 px-3 border-accent/50"
+                  >
+                    <Zap className="h-4 w-4 mr-2 fill-yellow-400 text-yellow-400" />
+                    <span className="font-semibold text-foreground">
+                      {generationsLeft}
+                    </span>
+                    <span className="text-muted-foreground ml-1.5">left</span>
+                  </Badge>
+                  <CountdownTimer resetsAt={resetsAt} />
+                </>
+              ) : (
+                <>
+                  <Skeleton className="h-[28px] w-[80px] rounded-full" />
+                  <Skeleton className="h-[28px] w-[90px] rounded-full" />
+                </>
+              )}
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => router.push("/history")}
+                title="History"
+              >
+                <History className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleLogout}
+                title="Logout"
+              >
+                <LogOut className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="destructive"
+                size="icon"
+                onClick={handleClearWorkspace}
+                title="Clear Workspace"
+              >
+                <Trash2 className="h-5 w-5" />
+              </Button>
             </div>
           </header>
         </div>
 
-        <div className="p-4 flex flex-col gap-6 overflow-y-auto">
+        <div className="p-4 flex flex-col gap-6">
           {/* --- MODEL CONFIGURATION --- */}
           <div className="space-y-4">
             <h2 className="font-semibold">1. Your Model(s)</h2>

@@ -15,12 +15,14 @@ export default function SignUpPage() {
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Simulate user creation
+    localStorage.setItem("authenticated", "true");
     setIsModalOpen(true);
   };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
-    router.push("/signin");
+    router.push("/pricing");
   };
 
   return (

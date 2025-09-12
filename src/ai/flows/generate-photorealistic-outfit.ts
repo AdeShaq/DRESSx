@@ -328,7 +328,7 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
     promptParts.push({text: commonInstructions});
     
     const response = await ai.generate({
-      model: 'googleai/imagen-3.0-generate-002',
+      model: 'googleai/gemini-2.5-flash-image-generation',
       prompt: promptParts,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],

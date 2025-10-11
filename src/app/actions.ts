@@ -6,8 +6,6 @@ import {
   type GeneratePhotorealisticOutfitInput,
   type GeneratePhotorealisticOutfitOutput,
 } from '@/ai/flows/generate-photorealistic-outfit';
-import { decrementGenerationsLeft } from '@/lib/generation-service';
-
 interface GenerateActionResult {
     generatedOutfitDataUri?: string;
     error?: string;
@@ -19,11 +17,6 @@ export async function generateOutfitAction({
     input: GeneratePhotorealisticOutfitInput,
 }): Promise<GenerateActionResult> {
   try {
-    const decrementResult = await decrementGenerationsLeft();
-    if (!decrementResult.success) {
-      return { error: decrementResult.error };
-    }
-
     const output: GeneratePhotorealisticOutfitOutput = await generatePhotorealisticOutfit(input);
     
     return { 

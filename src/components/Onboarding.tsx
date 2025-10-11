@@ -2,10 +2,13 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, User, Shirt, Zap, AlertTriangle, History, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface OnboardingProps {
   onComplete: () => void;
@@ -34,6 +37,7 @@ const SplitText = ({ children }: { children: string }) => {
 };
 
 export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
+  const router = useRouter();
   const [step, setStep] = React.useState<OnboardingStep>('intro');
 
   React.useEffect(() => {
@@ -169,30 +173,42 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
                  <div className="mx-auto bg-amber-500/20 p-3 rounded-full mb-2">
                     <AlertTriangle className="h-8 w-8 text-amber-500" />
                  </div>
-                <CardTitle className="text-3xl">Tips & Tricks</CardTitle>
+                <CardTitle className="text-3xl">Ready to Start?</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 text-left">
                   <div className="flex items-start gap-3">
                     <Info className="h-5 w-5 mt-0.5 text-amber-500 flex-shrink-0" />
                     <p className="text-foreground/90 text-sm">
-                      This AI is powerful, but not perfect. It may not capture every detail of a face or pose with 100% accuracy, especially with custom photos.
+                      You're all set! The next step is to create an account to save your progress and start generating outfits.
                     </p>
                   </div>
-                   <div className="flex items-start gap-3">
-                    <Info className="h-5 w-5 mt-0.5 text-amber-500 flex-shrink-0" />
-                    <p className="text-foreground/90 text-sm">
-                      If you don't love the result, try regenerating! Sometimes a second try is all it takes for the perfect look.
-                    </p>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <Info className="h-5 w-5 mt-0.5 text-amber-500 flex-shrink-0" />
-                    <p className="text-foreground/90 text-sm">
-                      Multi-model generation works best when both models are wearing the same or very similar clothing items.
-                    </p>
-                  </div>
-                <Button onClick={onComplete} size="lg" className="w-full bg-primary text-primary-foreground hover:bg-primary/90 !mt-6">
-                  Let's Go!
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-2 !mt-6">
+                  <Button
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        sessionStorage.setItem('dressx_onboarding_complete_v2', 'true');
+                      }
+                      router.push('/signin');
+                    }}
+                    size="lg"
+                    variant="outline"
+                    className="w-full"
+                  >
+                    Login
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      if (typeof window !== 'undefined') {
+                        sessionStorage.setItem('dressx_onboarding_complete_v2', 'true');
+                      }
+                      router.push('/signup');
+                    }}
+                    size="lg"
+                    className="w-full"
+                  >
+                    Create Account
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </motion.div>

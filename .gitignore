@@ -56,4 +56,4 @@ pnpm-debug.log*
 
 # DRESSX workspace state (user-specific, not for repository)
 /dressx/
-workspace/.env
+workspace/.env*.tsbuildinfo

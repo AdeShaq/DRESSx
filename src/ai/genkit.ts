@@ -1,19 +1,17 @@
 import {genkit} from 'genkit';
-import {googleAI} from '@genkit-ai/googleai';
+import {googleAI} from '@genkit-ai/google-genai';
 
-const googleApiKey = process.env.GOOGLE_API_KEY;
+// Server-only key. Set GEMINI_API_KEY (or GOOGLE_API_KEY) in Vercel's
+// environment variables; never commit it.
+const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
 
-if (!googleApiKey) {
-  console.warn(
-    'GOOGLE_API_KEY not found in environment variables. Google AI features may not work. Please add it to your .env file.'
-  );
+if (!apiKey) {
+  console.warn('GEMINI_API_KEY is not set. Outfit generation will not work.');
 }
 
 export const ai = genkit({
-  plugins: [
-    googleAI({
-      apiKey: googleApiKey,
-    }),
-  ],
-  model: 'googleai/gemini-2.0-flash',
+  plugins: [googleAI({apiKey})],
+  model: googleAI.model('gemini-2.5-flash'),
 });
+
+export {googleAI};

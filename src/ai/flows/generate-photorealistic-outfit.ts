@@ -8,7 +8,7 @@
  * - GeneratePhotorealisticOutfitOutput - The return type for the function.
  */
 
-import {ai} from '@/ai/genkit';
+import {ai, googleAI} from '@/ai/genkit';
 import {z} from 'zod';
 
 const ModelConfigurationSchema = z.object({
@@ -328,7 +328,7 @@ const generatePhotorealisticOutfitFlow = ai.defineFlow(
     promptParts.push({text: commonInstructions});
     
     const response = await ai.generate({
-      model: 'googleai/gemini-2.0-flash-preview-image-generation',
+      model: googleAI.model('gemini-2.5-flash-image'),
       prompt: promptParts,
       config: {
         responseModalities: ['TEXT', 'IMAGE'],

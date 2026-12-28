@@ -86,7 +86,7 @@ export default function HistoryPage() {
   React.useEffect(() => {
     setIsMounted(true);
     if (typeof window !== 'undefined') {
-      if (navigator.share) {
+      if (typeof navigator.share === 'function') {
         setIsShareSupported(true);
       }
       try {

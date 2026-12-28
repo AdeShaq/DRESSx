@@ -315,7 +315,7 @@ export default function ResultPage() {
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="flex items-center gap-2">
                 <Sparkles className="text-accent" />
-                Here's Your Look!
+                Here&apos;s Your Look!
               </CardTitle>
               <CardDescription>
                 Pan and zoom, share, or download your new virtual outfit.
@@ -383,11 +383,11 @@ export default function ResultPage() {
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Regenerate
               </Button>
-              <Button onClick={handleDownload} variant="primary">
+              <Button onClick={handleDownload}>
                 <Download className="mr-2 h-4 w-4" /> Download
               </Button>
               {isShareSupported && (
-                <Button onClick={handleShare} variant="primary">
+                <Button onClick={handleShare}>
                   <Share2 className="mr-2 h-4 w-4" /> Share
                 </Button>
               )}
@@ -402,11 +402,11 @@ export default function ResultPage() {
             <CardHeader>
               <CardTitle>No Image Found</CardTitle>
               <CardDescription>
-                It looks like you came here directly. Let's get you back to creating an outfit.
+                It looks like you came here directly. Let&apos;s get you back to creating an outfit.
               </CardDescription>
             </CardHeader>
             <CardFooter>
-              <Button className="w-full" onClick={handleBackToEdit} variant="primary">
+              <Button className="w-full" onClick={handleBackToEdit}>
                 <ArrowLeft className="mr-2 h-4 w-4" /> Go Back to Creation
               </Button>
             </CardFooter>

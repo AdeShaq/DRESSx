@@ -89,7 +89,7 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p>
-                  Instantly try on any clothing item from your wardrobe or a store's catalog on a photorealistic version of yourself. No more guesswork, just perfect fits.
+                  Instantly try on any clothing item from your wardrobe or a store&apos;s catalog on a photorealistic version of yourself. No more guesswork, just perfect fits.
                 </p>
                 <Button onClick={() => setStep('how')} size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
                   How It Works <ArrowRight className="ml-2" />
@@ -181,7 +181,7 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
                    <div className="flex items-start gap-3">
                     <Info className="h-5 w-5 mt-0.5 text-amber-500 flex-shrink-0" />
                     <p className="text-foreground/90 text-sm">
-                      If you don't love the result, try regenerating! Sometimes a second try is all it takes for the perfect look.
+                      If you don&apos;t love the result, try regenerating! Sometimes a second try is all it takes for the perfect look.
                     </p>
                   </div>
                   <div className="flex items-start gap-3">
@@ -191,7 +191,7 @@ export function Onboarding({ onComplete, introOnly = false }: OnboardingProps) {
                     </p>
                   </div>
                 <Button onClick={onComplete} size="lg" className="w-full bg-primary text-primary-foreground hover:bg-primary/90 !mt-6">
-                  Let's Go!
+                  Let&apos;s Go!
                 </Button>
               </CardContent>
             </Card>

@@ -571,7 +571,7 @@ export default function DressXPage() {
           <input 
               key={model.id}
               type="file" 
-              ref={el => poseInputRefs.current[model.id] = el} 
+              ref={el => { poseInputRefs.current[model.id] = el; }}
               onChange={handleFileUpload(() => {}, false, model.id)} 
               accept="image/*" 
               className="hidden" 
@@ -805,7 +805,7 @@ export default function DressXPage() {
                         <SelectItem value="Eye-Level">Eye-Level</SelectItem>
                         <SelectItem value="Low Angle">Low Angle</SelectItem>
                         <SelectItem value="High Angle">High Angle</SelectItem>
-                        <SelectItem value="Worm's-Eye View">Worm's-Eye View</SelectItem>
+                        <SelectItem value="Worm's-Eye View">Worm&apos;s-Eye View</SelectItem>
                         <SelectItem value="Overhead Shot">Overhead Shot</SelectItem>
                         <SelectItem value="Fisheye Lens">Fisheye Lens</SelectItem>
                       </SelectContent>

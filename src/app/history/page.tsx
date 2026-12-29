@@ -1,292 +1,119 @@
+'use client';
 
-"use client";
-
-import Image from 'next/image';
 import * as React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Trash2, Frown, Share2, Download } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-
-import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter
-} from "@/components/ui/dialog";
+import Link from 'next/link';
+import * as Dialog from '@radix-ui/react-dialog';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, Download, Share2, Trash2, X } from 'lucide-react';
+import { Hanger, Swing } from '@/components/Garment';
+import { ToastAction } from '@/components/ui/toast';
 import { useToast } from '@/hooks/use-toast';
-import { Skeleton } from '@/components/ui/skeleton';
 
-interface HistoryItem {
-  id: string;
-  dataUri: string;
-  timestamp: number;
-}
+interface HistoryItem { id: string; dataUri: string; timestamp: number }
 
-// LazyImage component for better performance
-const LazyImage = ({ dataUri }: { dataUri: string }) => {
-  const [imageSrc, setImageSrc] = React.useState<string | null>(null);
-
-  return (
-    <motion.div
-      className="aspect-[3/4] w-full h-full bg-muted/20"
-      onViewportEnter={() => {
-        if (!imageSrc) {
-          setImageSrc(dataUri);
-        }
-      }}
-      viewport={{ once: true, amount: 0.1 }} // Load when 10% of the item is visible
-    >
-      {imageSrc ? (
-        <Image
-          src={imageSrc}
-          alt="Generated outfit"
-          width={400}
-          height={533}
-          className="object-cover w-full h-full"
-          unoptimized
-        />
-      ) : (
-        <Skeleton className="w-full h-full" />
-      )}
-    </motion.div>
-  );
-};
+const KEY = 'dressx_history';
+const DAY = 24 * 60 * 60 * 1000;
+const left = (t: number) => { const m = Math.max(1, Math.round((t + DAY - Date.now()) / 60000)); return m >= 60 ? `${Math.round(m / 60)} h left` : `${m} min left`; };
 
 export default function HistoryPage() {
-  const router = useRouter();
   const { toast } = useToast();
-
-  const [history, setHistory] = React.useState<HistoryItem[]>([]);
-  const [isMounted, setIsMounted] = React.useState(false);
-  const [isShareSupported, setIsShareSupported] = React.useState(false);
+  const [looks, setLooks] = React.useState<HistoryItem[] | null>(null);
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const [canShare, setCanShare] = React.useState(false);
 
   React.useEffect(() => {
-    setIsMounted(true);
-    if (typeof window !== 'undefined') {
-      if (typeof navigator.share === 'function') {
-        setIsShareSupported(true);
-      }
-      try {
-        const storedHistory = localStorage.getItem('dressx_history');
-        if (storedHistory) {
-          const parsedHistory: HistoryItem[] = JSON.parse(storedHistory);
-          
-          // Filter out items older than 24 hours
-          const twentyFourHoursAgo = new Date().getTime() - (24 * 60 * 60 * 1000);
-          const filteredHistory = parsedHistory.filter(item => item.timestamp && item.timestamp > twentyFourHoursAgo);
-          
-          setHistory(filteredHistory);
-          // Save the filtered history back to localStorage
-          localStorage.setItem('dressx_history', JSON.stringify(filteredHistory));
-        }
-      } catch (error) {
-        console.error("Failed to parse or filter history from localStorage", error);
-      }
+    setCanShare(typeof navigator.share === 'function');
+    try {
+      const kept = (JSON.parse(localStorage.getItem(KEY) ?? '[]') as HistoryItem[]).filter(i => i.timestamp > Date.now() - DAY);
+      localStorage.setItem(KEY, JSON.stringify(kept));
+      setLooks(kept);
+    } catch {
+      setLooks([]);
     }
   }, []);
 
-  const handleDelete = (idToDelete: string) => {
-    const updatedHistory = history.filter(item => item.id !== idToDelete);
-    setHistory(updatedHistory);
-    localStorage.setItem('dressx_history', JSON.stringify(updatedHistory));
+  const save = (next: HistoryItem[]) => { setLooks(next); localStorage.setItem(KEY, JSON.stringify(next)); };
+  const remove = (id: string) => {
+    const before = looks ?? [];
+    setOpenId(null);
+    save(before.filter(i => i.id !== id));
+    toast({ title: 'Look taken down', action: <ToastAction altText="Put it back" onClick={() => save(before)}>Undo</ToastAction> });
   };
-  
-  const handleGoBack = () => {
-    router.push('/');
-  };
-
-  const handleDownload = (dataUri: string) => {
-    if (!dataUri) return;
-    const link = document.createElement('a');
-    link.href = dataUri;
-    link.download = 'dressx-outfit-history.png';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({
-      title: "Download Started",
-      description: "Your image has been saved to your device.",
-    });
-  };
-
-  const handleShare = async (dataUri: string) => {
-    if (typeof window === 'undefined' || !navigator.share) return;
-    if (!dataUri) return;
-
+  const download = (uri: string) => { const a = document.createElement('a'); a.href = uri; a.download = 'dressx-look.png'; a.click(); };
+  const share = async (uri: string) => {
     try {
-      const response = await fetch(dataUri);
-      const blob = await response.blob();
-      const file = new File([blob], 'dressx-outfit-history.png', { type: blob.type });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          title: 'My DRESSX Creation!',
-          text: 'Check out this virtual outfit I created with DRESSX.',
-          files: [file],
-        });
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Sharing Not Supported',
-          description: "Your browser doesn't support sharing files.",
-        });
-      }
-    } catch (error) {
-       if (error instanceof Error && error.name !== 'AbortError') {
-          console.error("Share error:", error);
-          toast({
-            variant: 'destructive',
-            title: 'Sharing Failed',
-            description: 'Could not share the image.',
-          });
-       }
+      const blob = await (await fetch(uri)).blob();
+      const file = new File([blob], 'dressx-look.png', { type: blob.type });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ title: 'A look from DRESSX', files: [file] });
+      else toast({ variant: 'destructive', title: 'This browser can’t share pictures', description: 'Download it and share it from there.' });
+    } catch (e) {
+      if (!(e instanceof Error && e.name === 'AbortError')) toast({ variant: 'destructive', title: 'That didn’t share', description: 'Try again, or download it.' });
     }
   };
-  
+
+  const open = looks?.find(l => l.id === openId);
+
   return (
-    <div className="flex flex-col items-center min-h-screen bg-background p-4">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-4xl"
-      >
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <div>
-              <CardTitle>Generation History</CardTitle>
-              <CardDescription>
-                Your saved images from the last 24 hours. Click an image to preview.
-              </CardDescription>
-            </div>
-            <Button variant="outline" onClick={handleGoBack}>
-              <ArrowLeft className="mr-2 h-4 w-4" /> Go Back
-            </Button>
-          </CardHeader>
-          <CardContent>
+    <div className="room flex min-h-dvh flex-col">
+      <header className="mx-auto flex w-full max-w-[1200px] items-center gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] lg:px-8 lg:pt-8">
+        <Link href="/" aria-label="Back to the fitting room" className="grid h-12 w-12 place-items-center rounded-2xl bg-background transition-transform active:scale-90"><ArrowLeft className="h-6 w-6" /></Link>
+        <h1 className="text-[34px] font-extrabold leading-none lg:text-[44px]">Your looks</h1>
+      </header>
+      <p className="mx-auto w-full max-w-[1200px] px-4 pt-3 lg:px-8">Each one stays up for 24 hours, on this device only.</p>
+
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-16 pt-8 lg:px-8">
+        {looks && looks.length > 0 && (
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-7">
             <AnimatePresence>
-            {isMounted && history.length > 0 ? (
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {history.map((item) => (
-                  <Dialog key={item.id}>
-                    <motion.div
-                      layout
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.8 }}
-                      transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-                      className="relative group"
-                    >
-                      <DialogTrigger asChild>
-                        <button className="aspect-[3/4] w-full rounded-lg overflow-hidden border-2 border-transparent group-hover:border-primary transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-background">
-                          <LazyImage dataUri={item.dataUri} />
-                        </button>
-                      </DialogTrigger>
-                      <div className="absolute -top-2 -right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        {isShareSupported && (
-                          <Button
-                            size="icon"
-                            variant="default"
-                            className="h-7 w-7 rounded-full bg-accent text-accent-foreground hover:bg-accent/90"
-                            onClick={(e) => { e.stopPropagation(); handleShare(item.dataUri); }}
-                          >
-                            <Share2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              size="icon"
-                              variant="destructive"
-                              className="h-7 w-7 rounded-full"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete this image from your history.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleDelete(item.id)}>
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    </motion.div>
-                    <DialogContent className="max-w-xl p-4 sm:p-6">
-                      <DialogHeader>
-                        <DialogTitle>Outfit Preview</DialogTitle>
-                        <DialogDescription>
-                            Here is a larger view of your generated outfit.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="aspect-[3/4] w-full rounded-lg overflow-hidden my-4 bg-muted/20">
-                        <Image
-                          src={item.dataUri}
-                          alt="Generated outfit preview"
-                          width={800}
-                          height={1067}
-                          className="object-contain w-full h-full"
-                          unoptimized
-                        />
-                      </div>
-                      <DialogFooter className="gap-2 sm:flex-row sm:justify-end">
-                        <Button
-                          type="button"
-                          variant="default"
-                          onClick={() => handleDownload(item.dataUri)}
-                        >
-                          <Download className="mr-2 h-4 w-4" />
-                          Download
-                        </Button>
-                      </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
-                ))}
-              </div>
-            ) : (
-              isMounted && (
-                <div className="flex flex-col items-center justify-center text-center py-16">
-                  <Frown className="h-16 w-16 text-muted-foreground mb-4" />
-                  <h3 className="text-xl font-semibold">No Recent History</h3>
-                  <p className="text-muted-foreground">Generate some amazing outfits to see them here!</p>
-                </div>
-              )
-            )}
+              {looks.map(l => (
+                <motion.li key={l.id} layout exit={{ opacity: 0, y: -20 }} className="relative">
+                  <div className="rail absolute -inset-x-2 top-1 h-2 lg:-inset-x-3.5" />
+                  <Swing className="relative pt-2">
+                    <span aria-hidden className="mx-auto block h-8 w-3 rounded-sm bg-[#3a3c3e]" />
+                    <button onClick={() => setOpenId(l.id)} aria-label={`Open this look, ${left(l.timestamp)}`} className="-mt-3 block w-full bg-white p-2 pb-3 text-left text-[#17181a] shadow-hang transition-transform active:scale-[.98]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={l.dataUri} alt="" loading="lazy" className="aspect-[3/4] w-full bg-[#e7e8e6] object-cover object-top" />
+                      <span className="mt-2 block text-[15px] font-semibold">{left(l.timestamp)}</span>
+                    </button>
+                  </Swing>
+                </motion.li>
+              ))}
             </AnimatePresence>
-          </CardContent>
-        </Card>
-      </motion.div>
+          </ul>
+        )}
+        {looks?.length === 0 && (
+          <div className="flex flex-col items-center pt-4 text-center">
+            <div className="rail h-3 w-full max-w-md rounded-full" />
+            <Hanger className="-mt-1.5 h-28 origin-top animate-sway" />
+            <h2 className="mt-8 text-[28px] font-extrabold">The rail’s empty</h2>
+            <p className="mt-1.5 max-w-xs text-[17px] text-muted-foreground">Looks you make will hang here for a day.</p>
+            <Link href="/" className="mt-6 flex h-[58px] items-center rounded-[18px] bg-foreground px-8 text-[17px] font-bold text-background transition-transform active:scale-[.98]">Try something on</Link>
+          </div>
+        )}
+      </main>
+
+      <Dialog.Root open={!!open} onOpenChange={o => !o && setOpenId(null)}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70 data-[state=open]:animate-in data-[state=open]:fade-in" />
+          <Dialog.Content aria-describedby={undefined} className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[94dvh] max-w-lg flex-col rounded-t-[26px] bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-10 data-[state=open]:fade-in sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-[26px]">
+            <div className="mb-3 flex items-center justify-between pl-2">
+              <Dialog.Title className="text-xl font-extrabold">{open && left(open.timestamp)}</Dialog.Title>
+              <Dialog.Close aria-label="Close" className="grid h-11 w-11 place-items-center rounded-2xl bg-tile active:scale-90"><X className="h-5 w-5" /></Dialog.Close>
+            </div>
+            {open && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={open.dataUri} alt="Your look" className="min-h-0 w-full flex-1 rounded-2xl object-contain" />
+                <div className="mt-4 flex gap-2.5">
+                  <button onClick={() => download(open.dataUri)} className="flex h-[58px] flex-1 items-center justify-center gap-2 rounded-[18px] bg-foreground text-[17px] font-bold text-background active:scale-[.98]"><Download className="h-5 w-5" /> Download</button>
+                  {canShare && <button onClick={() => share(open.dataUri)} aria-label="Share" className="grid h-[58px] w-[58px] place-items-center rounded-[18px] bg-tile active:scale-95"><Share2 className="h-5 w-5" /></button>}
+                  <button onClick={() => remove(open.id)} aria-label="Take it down" className="grid h-[58px] w-[58px] place-items-center rounded-[18px] bg-tile text-destructive active:scale-95"><Trash2 className="h-5 w-5" /></button>
+                </div>
+              </>
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

@@ -1,72 +1,76 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  /* Day: a plastered fitting room and a white panel. Night: the same room with the lights down. */
   :root {
-    --background: 180 50% 96%; /* Very Light Teal */
-    --foreground: 180 25% 15%;
-    --card: 180 40% 99%;
-    --card-foreground: 180 25% 15%;
-    --popover: 180 40% 99%;
-    --popover-foreground: 180 25% 15%;
-    --primary: 175 75% 40%; /* Teal */
-    --primary-foreground: 180 50% 98%;
-    --secondary: 180 25% 91%;
-    --secondary-foreground: 180 25% 15%;
-    --muted: 180 25% 91%;
-    --muted-foreground: 180 25% 45%;
-    --accent: 34 100% 63%; /* Warm Orange */
-    --accent-foreground: 20 15% 10%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 180 25% 90%;
-    --input: 180 25% 92%;
-    --ring: 175 75% 40%;
-    --radius: 0.75rem;
+    --background: 0 0% 100%;
+    --foreground: 220 6% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 6% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 6% 10%;
+    --primary: 220 6% 10%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 120 5% 93%;
+    --secondary-foreground: 220 6% 10%;
+    --muted: 120 5% 93%;
+    --muted-foreground: 210 3% 36%;
+    --accent: 120 5% 93%;
+    --accent-foreground: 220 6% 10%;
+    --destructive: 4 74% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 210 4% 88%;
+    --input: 210 4% 82%;
+    --ring: 16 79% 50%;
+    --radius: 1rem;
+    --tile: 120 5% 94%;
+    --wall: 70 5% 86%;
+    --wall-a: #c9cac6; --wall-b: #e0e1dd; --wall-c: #c4c5c1;
+    --floor-a: #8d8d89; --floor-b: #a9a9a5; --skirt: #ecedea;
   }
- 
   .dark {
-    --background: 224 71% 4%;
-    --foreground: 210 40% 98%;
-    --card: 222 84% 6%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222 84% 6%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 207 90% 68%; /* Soft Blue */
-    --primary-foreground: 224 71% 4%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 34 100% 63%; /* Warm Orange */
-    --accent-foreground: 224 71% 4%;
-    --destructive: 0 63% 51%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
-    --ring: 207 90% 68%;
+    --background: 220 7% 10%;
+    --foreground: 60 5% 95%;
+    --card: 220 7% 10%;
+    --card-foreground: 60 5% 95%;
+    --popover: 220 7% 13%;
+    --popover-foreground: 60 5% 95%;
+    --primary: 60 9% 95%;
+    --primary-foreground: 220 6% 10%;
+    --secondary: 220 6% 17%;
+    --secondary-foreground: 60 5% 95%;
+    --muted: 220 6% 17%;
+    --muted-foreground: 210 4% 68%;
+    --accent: 220 6% 17%;
+    --accent-foreground: 60 5% 95%;
+    --destructive: 4 74% 62%;
+    --destructive-foreground: 220 6% 10%;
+    --border: 220 5% 22%;
+    --input: 220 5% 28%;
+    --ring: 16 90% 60%;
+    --tile: 220 6% 16%;
+    --wall: 210 3% 20%;
+    --wall-a: #242526; --wall-b: #3a3b3c; --wall-c: #1f2021;
+    --floor-a: #161718; --floor-b: #202122; --skirt: #4a4b4c;
   }
-}
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
+  * { @apply border-border; }
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-background text-foreground; font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { letter-spacing: -0.025em; text-wrap: balance; }
+  :focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
 }
 
 @layer utilities {
-  .glassmorphic {
-    @apply bg-card/60 backdrop-blur-lg border border-white/10;
-  }
-  .text-shadow {
-    text-shadow: 0px 2px 4px rgba(0,0,0,0.2);
-  }
-  .animate-pulse-glow {
-    animation: pulse-glow 4s ease-in-out infinite;
-  }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .rail { background: linear-gradient(#fbfbfb, #a3a5a7 42%, #55585a); box-shadow: 0 10px 12px -3px rgb(0 0 0 / .32); }
+  .dark .rail { background: linear-gradient(#c9cacb, #717375 42%, #2f3132); }
+  .room { background: linear-gradient(90deg, var(--wall-a), var(--wall-b) 38%, var(--wall-c)); }
+  .hung { filter: drop-shadow(0 3px 2px rgb(0 0 0 / .22)) drop-shadow(4px 14px 12px rgb(0 0 0 / .3)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

@@ -17,9 +17,12 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ['var(--font-inter)', 'sans-serif'],
+        body: ['var(--font-rethink)', 'system-ui', 'sans-serif'],
       },
       colors: {
+        curtain: { DEFAULT: '#E4531B', deep: '#B93C0C' },
+        tile: 'hsl(var(--tile))',
+        wall: 'hsl(var(--wall))',
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -54,6 +57,7 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
       },
+      boxShadow: { hang: '0 18px 30px -18px rgba(0,0,0,.55)' },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
@@ -76,19 +80,12 @@ export default {
             height: '0',
           },
         },
-        'pulse-glow': {
-          '0%, 100%': {
-            textShadow: '0 0 4px hsla(var(--primary), 0.3)',
-          },
-          '50%': {
-            textShadow: '0 0 12px hsla(var(--primary), 0.7), 0 0 18px hsla(var(--primary), 0.5)',
-          },
-        },
+        sway: { '0%,100%': { transform: 'rotate(-1.6deg)' }, '50%': { transform: 'rotate(1.6deg)' } },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
-        'pulse-glow': 'pulse-glow 4s ease-in-out infinite',
+        sway: 'sway 3.4s ease-in-out infinite',
       },
     },
   },
